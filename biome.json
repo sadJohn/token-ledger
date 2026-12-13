@@ -37,13 +37,5 @@
       "trailingCommas": "all",
       "arrowParentheses": "always"
     }
-  },
-  "overrides": [
-    {
-      "includes": ["**/*.md"],
-      "formatter": {
-        "enabled": false
-      }
-    }
-  ]
+  }
 }
