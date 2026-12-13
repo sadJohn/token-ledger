@@ -1,5 +1,5 @@
-import type { PaginationQuery } from '../schemas/pagination'
-import type { Paginated } from '../types/response'
+import type { PaginationQuery } from '../schemas/pagination.js'
+import type { Paginated } from '../types/response.js'
 
 /** 把 1-based 分页参数转换为 SQL 的 limit/offset。 */
 export function toOffsetPagination(query: PaginationQuery): { limit: number; offset: number } {
