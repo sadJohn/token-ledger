@@ -38,7 +38,7 @@
 - **高精度金额计算**：`big.js`（严禁使用 JavaScript 原生浮点数直接进行金额运算）
 - **唯一 ID 生成**：`uuidv7`（数据库主键，时间有序；不使用 Serial 自增）
 - **时间处理**：`dayjs`（数据库统一存储 UTC 时间，明确处理时区转换）
-- **国际化（i18n）**：`nestjs-i18n`（后端语言包 `zh-CN` / `en-US`，所有 API 错误码及 messageKey 必须支持多语言翻译）
+- **国际化（i18n）**：`nestjs-i18n`（后端语言包 `zh-CN` / `en-US`，所有 API 错误码及 messageKey 必须支持多语言翻译）。（Phase 1 实现注记：改用自研 `apps/server/src/common/i18n`，未安装 `nestjs-i18n`；语言包与按 `Accept-Language` 翻译的行为保持一致）
 - **按需依赖**：结构化日志 `nestjs-pino`；接口文档 `@nestjs/swagger` + `nestjs-zod` + `@scalar/nestjs-api-reference`
 
 ### 2.3 前端技术栈 (`apps/web` / `@repo/web`)
@@ -192,7 +192,7 @@ TL + 20261213173005 + 000123
 
 - 初始化 `pnpm` workspaces + Turborepo（`apps/server`、`apps/web`、`packages/shared`、`packages/db`），配置 `@/` 路径别名与 Biome。
 - 配置 PostgreSQL、Drizzle ORM 数据表 Schema 与迁移脚本（`packages/db`）、Redis（`ioredis`）以及 Better Auth 认证。
-- 实现 NestJS 全局异常过滤器、自写 `ZodValidationPipe`、基于 `zod` 校验 `process.env` 的 `ConfigService`，以及集成 `nestjs-i18n` 的统一响应拦截器。
+- 实现 NestJS 全局异常过滤器、自写 `ZodValidationPipe`、基于 `zod` 校验 `process.env` 的 `ConfigService`，以及集成 `nestjs-i18n` 的统一响应拦截器。（实现注记：i18n 使用自研模块，未引入 `nestjs-i18n`）
 
 ### Phase 2: 商品目录、下单中心与支付宝沙箱对接
 
@@ -271,7 +271,7 @@ ALIPAY_RETURN_URL="http://localhost:5173/checkout/result"
 | `pg`                                                                                | `8.23.1`                      |                                                              |
 | `ioredis` / `bullmq`                                                                | `6.1.1` / `6.7.14`            |                                                              |
 | `better-auth`                                                                       | `1.7.30`                      | peer 已支持 drizzle `>=1.0.0-rc.1`                           |
-| `nestjs-i18n`                                                                       | `10.8.5`                      |                                                              |
+| `nestjs-i18n`                                                                       | `10.8.5`                      | Phase 1 未引入，改用自研 `common/i18n`                       |
 | `socket.io`                                                                         | `4.8.4`                       | 与前端 client 同版本                                         |
 | `alipay-sdk`                                                                        | `4.14.0`                      |                                                              |
 | `nestjs-pino` / `pino` / `pino-http`                                                | `5.3.2` / `10.4.0` / `11.0.0` | 按需                                                         |

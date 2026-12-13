@@ -7,8 +7,8 @@ import { z } from 'zod'
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
-  // 尚未接入 db 模块，暂为可选；对应模块落地后再改为必填
-  DATABASE_URL: z.url().optional(),
+  // Phase 1 起必填：packages/db 建立连接池与 drizzle-kit 迁移都依赖它
+  DATABASE_URL: z.url(),
   // Phase 1 起必填：Redis 承担单号序列、并发锁与队列
   REDIS_URL: z.url(),
   // Better Auth 会话签名密钥，长度不足 32 字符会导致签名强度不足
