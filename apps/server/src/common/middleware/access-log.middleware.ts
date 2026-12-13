@@ -1,7 +1,7 @@
 import { performance } from 'node:perf_hooks'
 import { Injectable, Logger, type NestMiddleware } from '@nestjs/common'
 import type { NodeRequest, NodeResponse } from '@nestjs/platform-node'
-import { REQUEST_ID_HEADER } from './request-id.middleware'
+import { REQUEST_ID_HEADER } from './request-id.middleware.js'
 
 /**
  * 访问日志中间件：请求结束时记录方法、路径、状态码与耗时，并带上 requestId。

@@ -1,6 +1,6 @@
 import { Injectable, type PipeTransform } from '@nestjs/common'
 import type { z } from 'zod'
-import { ValidationException } from '../exceptions/validation.exception'
+import { ValidationException } from '../exceptions/validation.exception.js'
 
 /**
  * 基于 zod 的按参数校验管道：用 safeParse 拿到含稳定 code 的 ZodIssue，

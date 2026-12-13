@@ -7,7 +7,7 @@ import {
 import type { NodeRequest } from '@nestjs/platform-node'
 import { type ApiResponse, ErrorCode, MessageKey } from '@repo/shared'
 import { map, type Observable } from 'rxjs'
-import { resolveLanguage, translate } from '../i18n/translate'
+import { resolveLanguage, translate } from '../i18n/translate.js'
 
 /**
  * 成功响应统一包装为 ApiResponse，message 按请求头 Accept-Language 翻译。

@@ -1,5 +1,5 @@
 import { ErrorCode, MessageKey } from '@repo/shared'
-import { BusinessException } from './business.exception'
+import { BusinessException } from './business.exception.js'
 
 type PathSegmentLike = PropertyKey | { readonly key: PropertyKey }
 

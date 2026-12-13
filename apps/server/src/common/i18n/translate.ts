@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, type Language, messages } from './messages'
+import { DEFAULT_LANGUAGE, type Language, messages } from './messages.js'
 
 /** 从 Accept-Language 解析受支持的语言，未命中时回退默认语言。 */
 export function resolveLanguage(acceptLanguage?: string): Language {

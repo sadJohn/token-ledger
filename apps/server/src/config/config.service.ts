@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { type Env, env } from './env'
+import { type Env, env } from './env.js'
 
 /**
  * 类型化配置服务：包装已校验的 env，业务通过构造函数注入使用，避免到处读 process.env。

@@ -1,12 +1,12 @@
 import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common'
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core'
-import { AppController } from './app.controller'
-import { AllExceptionsFilter } from './common/filters/all-exceptions.filter'
-import { ResponseInterceptor } from './common/interceptors/response.interceptor'
-import { AccessLogMiddleware } from './common/middleware/access-log.middleware'
-import { RequestIdMiddleware } from './common/middleware/request-id.middleware'
-import { SecurityHeadersMiddleware } from './common/middleware/security-headers.middleware'
-import { ConfigModule } from './config/config.module'
+import { AppController } from './app.controller.js'
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js'
+import { ResponseInterceptor } from './common/interceptors/response.interceptor.js'
+import { AccessLogMiddleware } from './common/middleware/access-log.middleware.js'
+import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js'
+import { SecurityHeadersMiddleware } from './common/middleware/security-headers.middleware.js'
+import { ConfigModule } from './config/config.module.js'
 
 @Module({
   imports: [ConfigModule],
