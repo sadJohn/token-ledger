@@ -87,6 +87,7 @@ mono-starter/
 ## 2. 指定技术栈选型白名单 (Approved Tech Stack - On-Demand)
 
 ### 2.1 核心、共享与工程化 (`packages/*` & Root)
+
 - **编程语言**：TypeScript（必须开启 `strict: true`，严禁使用 `any`）
 - **参数校验与类型推断**：`zod`（前后端共享 DTO/Schema，通过 `z.infer` 导出类型）
 - **环境变量校验**：直接使用 `zod` 在应用启动入口校验 `process.env`，缺失或类型错误时直接抛出异常阻断启动
@@ -98,6 +99,7 @@ mono-starter/
 - **测试框架（按需）**：`vitest`（单元与集成测试）、`@playwright/test`（端到端 E2E 测试）
 
 ### 2.2 前端技术栈 (`apps/web`)
+
 - **UI 组件与样式底座**：`Tailwind CSS` + `Shadcn UI`
 - **图标库**：`lucide-react`（Shadcn UI 默认配套，禁止混用其他图标库）
 - **全局轻提示 (Toast)**：`sonner`（用于统一展示操作反馈及后端翻译后的 `message`）
@@ -114,6 +116,7 @@ mono-starter/
 - **Markdown 渲染（按需，如 AI 对话/文档场景）**：`react-markdown` + `remark-gfm`
 
 ### 2.3 后端技术栈 (`apps/server`)
+
 - **主框架**：`NestJS`（严格遵循 Modular 模块化、Controller -> Service -> Repository 分层）
 - **HTTP 适配器**：`@nestjs/platform-node` 的 `NodeAdapter`（Nest v12.3+ 推荐、v13 默认；直接跑在 `node:http`，请求/响应兼容 Express 风格；`NestFactory.create<NestNodeApplication>(AppModule, new NodeAdapter())`）
 - **参数校验**：自写 `ZodValidationPipe`（基于 `zod` 的 `safeParse`，按参数绑定 `@Body(new ZodValidationPipe(schema))`；失败抛 `ValidationException` 交由全局过滤器翻译）
@@ -128,6 +131,7 @@ mono-starter/
 - **邮件服务（按需）**：`resend` + `@react-email/components`（使用 React 组件编写邮件模板）
 
 ### 2.4 特定业务领域补充（仅在涉及对应业务时引入）
+
 - **AI 与大模型集成**：`ai`（Vercel AI SDK 核心库，支持流式输出与结构化对象生成）+ 对应模型 Provider SDK（如 `@ai-sdk/openai`）
 - **支付与订阅计费**：`stripe`（海外主流支付与 SaaS 订阅）或对应本地支付官方 SDK（所有 Webhook 回调必须验证签名并做 `ioredis` / 数据库幂等校验）
 - **Excel / CSV 导入导出**：`exceljs`（复杂报表生成）或 `papaparse`（轻量高性能 CSV 解析）
@@ -151,11 +155,13 @@ mono-starter/
 ```
 
 ### 3.1 国际化与错误处理铁律
+
 1. **严禁硬编码提示文案**：后端 Service 抛出业务异常时，**禁止**直接写死中文或英文字符串（如 `throw new BadRequestException('余额不足')`）。必须统一抛出携带标准业务错误码与翻译 Key 的自定义业务异常（如 `BusinessException(ErrorCode.INSUFFICIENT_BALANCE, 'wallet.error.insufficient_balance', { min: 100 })`）。
 2. **前后端双保险翻译机制**：
    - **后端响应翻译**：全局异常过滤器与拦截器自动读取请求头 `Accept-Language`，结合后端语言包（如 `nestjs-i18n`）与插值参数动态生成 `message` 字段。
    - **前端精准兜底**：保留 `code` 与 `messageKey`，确保前端在全局请求拦截器（如配合 `sonner` 弹窗）中既可直接展示后端返回的 `message`，也可通过本地 `i18next` 覆盖定制文案。
 3. **标准分页接口 `data` 结构**：
+
    ```json
    {
      "items": [],
@@ -164,6 +170,7 @@ mono-starter/
      "pageSize": 20
    }
    ```
+
    - `packages/shared` 提供 `paginationQuerySchema`（`page`/`pageSize`，含上限）、`toOffsetPagination()`、`paginate()`；排序字段由各接口用 `z.enum([...])` 白名单扩展，禁止使用自由字符串。
 4. **生产环境安全兜底**：未捕获的系统级异常（HTTP 500）必须隐藏原始堆栈（Stack Trace）与数据库底层报错，统一记录结构化日志后返回 `code: "INTERNAL_ERROR"`、`messageKey: "common.internal_error"` 及对应语言的通用安全提示。
 

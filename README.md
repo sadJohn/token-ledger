@@ -12,19 +12,19 @@ AI 算力点卡与 SaaS 订阅平台：接入支付宝沙箱完成支付闭环�
 
 ## 技术栈
 
-| 领域 | 选型 |
-| --- | --- |
-| 语言 | TypeScript（`strict: true`，禁止 `any`） |
-| 包管理 / 构建 | pnpm Workspace + Turborepo |
-| 代码检查与格式化 | Biome（统一替代 ESLint + Prettier） |
-| 后端框架 | NestJS + `NodeAdapter`（跑在 `node:http`） |
-| 参数校验 | zod + 自写 `ZodValidationPipe` |
-| 配置注入 | zod 校验 `process.env` + 全局 `ConfigService` |
-| 共享契约 | `@repo/shared`（响应结构、错误码、分页工具） |
-| 数据库 / ORM | PostgreSQL + Drizzle（`packages/db`，待创建） |
-| 支付 | 支付宝沙箱 + `alipay-sdk`（Phase 2 起接入） |
-| 金额计算 | `big.js`（金额一律以「分」为整数存储） |
-| 本地基础设施 | Docker Compose（Postgres 19 + Redis 8） |
+| 领域             | 选型                                          |
+| ---------------- | --------------------------------------------- |
+| 语言             | TypeScript（`strict: true`，禁止 `any`）      |
+| 包管理 / 构建    | pnpm Workspace + Turborepo                    |
+| 代码检查与格式化 | Biome（统一替代 ESLint + Prettier）           |
+| 后端框架         | NestJS + `NodeAdapter`（跑在 `node:http`）    |
+| 参数校验         | zod + 自写 `ZodValidationPipe`                |
+| 配置注入         | zod 校验 `process.env` + 全局 `ConfigService` |
+| 共享契约         | `@repo/shared`（响应结构、错误码、分页工具）  |
+| 数据库 / ORM     | PostgreSQL + Drizzle（`packages/db`，待创建） |
+| 支付             | 支付宝沙箱 + `alipay-sdk`（Phase 2 起接入）   |
+| 金额计算         | `big.js`（金额一律以「分」为整数存储）        |
+| 本地基础设施     | Docker Compose（Postgres 19 + Redis 8）       |
 
 ---
 
@@ -109,13 +109,13 @@ pnpm --filter @repo/server add @nestjs/core @nestjs/common @nestjs/platform-node
 
 在仓库根目录执行：
 
-| 命令 | 说明 |
-| --- | --- |
-| `pnpm dev` | Turborepo 并行启动各应用开发模式 |
-| `pnpm build` | 按依赖顺序构建所有包 |
-| `pnpm typecheck` | 全量类型检查 |
-| `pnpm lint` | Biome 检查 |
-| `pnpm format` | Biome 格式化并写入 |
+| 命令                | 说明                              |
+| ------------------- | --------------------------------- |
+| `pnpm dev`          | Turborepo 并行启动各应用开发模式  |
+| `pnpm build`        | 按依赖顺序构建所有包              |
+| `pnpm typecheck`    | 全量类型检查                      |
+| `pnpm lint`         | Biome 检查                        |
+| `pnpm format`       | Biome 格式化并写入                |
 | `pnpm format:check` | Biome 格式检查（不写入，适合 CI） |
 
 单包操作示例：`pnpm --filter @repo/server dev`。
@@ -126,13 +126,13 @@ pnpm --filter @repo/server add @nestjs/core @nestjs/common @nestjs/platform-node
 
 启动时由 `apps/server/src/config/env.ts` 用 zod 校验，缺失或类型非法将直接抛错阻断启动。
 
-| 变量 | 默认值 | 说明 |
-| --- | --- | --- |
-| `NODE_ENV` | `development` | `development` / `test` / `production` |
-| `PORT` | `3000` | 服务监听端口，接口统一前缀 `/api` |
-| `DATABASE_URL` | - | 可选，接入 db 模块后改为必填 |
-| `REDIS_URL` | - | 可选，接入 redis 模块后改为必填 |
-| `CORS_ORIGINS` | 空 | 逗号分隔的允许来源；留空时开发放行全部、生产默认关闭跨域 |
+| 变量           | 默认值        | 说明                                                     |
+| -------------- | ------------- | -------------------------------------------------------- |
+| `NODE_ENV`     | `development` | `development` / `test` / `production`                    |
+| `PORT`         | `3000`        | 服务监听端口，接口统一前缀 `/api`                        |
+| `DATABASE_URL` | -             | 可选，接入 db 模块后改为必填                             |
+| `REDIS_URL`    | -             | 可选，接入 redis 模块后改为必填                          |
+| `CORS_ORIGINS` | 空            | 逗号分隔的允许来源；留空时开发放行全部、生产默认关闭跨域 |
 
 业务代码通过 `ConfigService` 读取配置，禁止散读 `process.env`。
 
@@ -175,10 +175,10 @@ pnpm --filter @repo/server add @nestjs/core @nestjs/common @nestjs/platform-node
 
 `docker-compose.dev.yml` 仅用于本地开发，生产环境不依赖它。
 
-| 服务 | 镜像 | 端口 | 数据卷 |
-| --- | --- | --- | --- |
+| 服务     | 镜像                 | 端口   | 数据卷          |
+| -------- | -------------------- | ------ | --------------- |
 | Postgres | `postgres:19-alpine` | `5432` | `postgres-data` |
-| Redis | `redis:8-alpine` | `6379` | `redis-data` |
+| Redis    | `redis:8-alpine`     | `6379` | `redis-data`    |
 
 `docker/postgres-init/` 挂载到容器的 `/docker-entrypoint-initdb.d`，放入 `.sql` / `.sh` 文件即可在**首次**初始化数据库时自动执行。
 

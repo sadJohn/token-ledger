@@ -1,6 +1,6 @@
+import { performance } from 'node:perf_hooks'
 import { Injectable, Logger, type NestMiddleware } from '@nestjs/common'
 import type { NodeRequest, NodeResponse } from '@nestjs/platform-node'
-import { performance } from 'node:perf_hooks'
 import { REQUEST_ID_HEADER } from './request-id.middleware'
 
 /**

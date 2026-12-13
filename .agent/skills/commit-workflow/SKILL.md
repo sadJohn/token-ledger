@@ -1,4 +1,5 @@
 ---
+
 name: commit-workflow
 description: Apply the project commit and verification workflow, one task per commit with root cause notes. Use when finishing or committing changes. Do not use for exploratory read-only work.
 ---

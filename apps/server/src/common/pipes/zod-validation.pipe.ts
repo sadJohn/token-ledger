@@ -1,5 +1,5 @@
 import { Injectable, type PipeTransform } from '@nestjs/common'
-import { z } from 'zod'
+import type { z } from 'zod'
 import { ValidationException } from '../exceptions/validation.exception'
 
 /**
@@ -9,9 +9,7 @@ import { ValidationException } from '../exceptions/validation.exception'
  * 用法：@Body(new ZodValidationPipe(createUserSchema)) / @Query(new ZodValidationPipe(querySchema))
  */
 @Injectable()
-export class ZodValidationPipe<T extends z.ZodType>
-  implements PipeTransform<unknown, z.infer<T>>
-{
+export class ZodValidationPipe<T extends z.ZodType> implements PipeTransform<unknown, z.infer<T>> {
   constructor(private readonly schema: T) {}
 
   transform(value: unknown): z.infer<T> {

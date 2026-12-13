@@ -1,4 +1,5 @@
 ---
+
 name: token-ledger-backend
 description: Enforce TokenLedger backend invariants for money, ledger, payment idempotency and API envelopes. Use when editing apps/server, packages/db or shared contracts. Do not use for pure UI styling.
 ---

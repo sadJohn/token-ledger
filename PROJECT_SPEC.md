@@ -1,9 +1,11 @@
 # 项目规格说明书：TokenLedger — AI 算力点卡与 SaaS 订阅平台
 
 ## 1. 项目概述与目标
+
 构建一个生产级的全栈 Web 应用 **TokenLedger**，模拟 **AI 算力点卡与 SaaS 订阅商城**。本项目旨在通过接入**支付宝沙箱（Alipay Sandbox）**，完整掌握国内支付网关的端到端核心架构。
 
 ### 核心学习与工程目标
+
 - **复式记账账本系统（Double-Entry Ledger）**：严格隔离业务订单、支付渠道流水与不可篡改的钱包资金变动明细。
 - **高并发与幂等性控制**：防止支付回调并发重复发放积分，防止高并发消耗算力时余额扣减成负数。
 - **容错兜底与自动化对账**：实现订单超时自动关闭、主动查单补偿机制、全额/部分原路退款，以及每日自动与支付宝对账单核对。
@@ -14,6 +16,7 @@
 ## 2. 技术栈与架构约束
 
 ### 2.1 仓库结构
+
 - **Monorepo 架构**：使用 `pnpm` workspaces + Turborepo 管理，统一使用 `@repo/*` 作为包名 Scope：`apps/server`（`@repo/server`）、`apps/web`（`@repo/web`）、`packages/shared`（`@repo/shared`）、`packages/db`（`@repo/db`）。
 - **依赖方向（禁止成环）**：`apps/web` / `apps/server` → `packages/shared`；`apps/server` → `packages/db` → `packages/shared`；前端严禁直接引用 `packages/db`。
 - **路径别名 `@/`**：`apps/server` 与 `apps/web` 均将 `@/` 映射到各自 `src/`；跨包引用一律使用包名，严禁用 `@/` 穿透到其他包。
@@ -22,6 +25,7 @@
 - **按需安装依赖**：严格在开发对应模块时按需安装依赖包，避免在项目初始化阶段一次性安装所有冗余依赖。
 
 ### 2.2 后端技术栈 (`apps/server` / `@repo/server`)
+
 - **核心框架**：NestJS（TypeScript，按领域模块划分，Controller → Service → Repository 分层）
 - **HTTP 适配器**：`@nestjs/platform-node` 的 `NodeAdapter`（直接运行在 `node:http` 上）
 - **身份认证**：Better Auth（通过自定义 Controller / Middleware 挂载 `auth.handler` 适配 NestJS，禁止手写 JWT 签发或引入 Passport 替代）
@@ -38,6 +42,7 @@
 - **按需依赖**：结构化日志 `nestjs-pino`；接口文档 `@nestjs/swagger` + `nestjs-zod` + `@scalar/nestjs-api-reference`
 
 ### 2.3 前端技术栈 (`apps/web` / `@repo/web`)
+
 - **核心框架**：React + TypeScript + Vite
 - **路由管理**：TanStack Router（类型安全路由；`routeTree.gen.ts` 自动生成，禁止手改）
 - **服务端状态与数据请求**：`ky`（统一请求/响应拦截与错误处理）+ `@tanstack/react-query`（缓存与预取）
@@ -59,6 +64,7 @@
 所有业务表主键统一使用 `uuidv7` 生成（PostgreSQL `uuid` 类型，时间有序，写入具备索引局部性），严禁使用自增 Serial 或随机 UUIDv4；对外可见的业务单号不使用主键，统一走 3.7 规则。
 
 ### 3.1 `products`（商品套餐表）
+
 - `id`: UUID 主键（`uuidv7`）
 - `name_key`: VARCHAR（商品名称的 i18n 翻译键）
 - `type`: ENUM (`POINT_PACK` 算力点卡, `SUBSCRIPTION` 订阅会员)
@@ -69,6 +75,7 @@
 - `created_at`, `updated_at`: TIMESTAMP
 
 ### 3.2 `orders`（业务订单表）
+
 - `id`: UUID 主键（`uuidv7`）
 - `order_no`: VARCHAR UNIQUE（全局唯一业务订单号，生成规则见 3.7，格式 `TL` + 秒级时间戳 + Redis 日序列）
 - `user_id`: VARCHAR 外键 -> users
@@ -80,6 +87,7 @@
 - `created_at`, `updated_at`: TIMESTAMP
 
 ### 3.3 `payment_records`（支付渠道流水表）
+
 - `id`: UUID 主键（`uuidv7`）
 - `order_no`: VARCHAR 外键 -> orders.order_no
 - `channel`: ENUM (`ALIPAY_SANDBOX`)
@@ -91,6 +99,7 @@
 - `created_at`, `updated_at`: TIMESTAMP
 
 ### 3.4 `refund_records`（退款记录表）
+
 - `id`: UUID 主键（`uuidv7`）
 - `order_no`: VARCHAR 外键 -> orders.order_no
 - `refund_no`: VARCHAR UNIQUE（商户侧生成的退款单号，作为 `out_request_no` 传给支付宝；生成规则同 3.7，前缀为 `RF`）
@@ -100,6 +109,7 @@
 - `created_at`, `updated_at`: TIMESTAMP
 
 ### 3.5 `wallets`（用户钱包账户表）
+
 - `user_id`: VARCHAR 主键 外键 -> users
 - `balance`: BIGINT NOT NULL DEFAULT 0（当前可用算力积分余额）
 - `subscription_expires_at`: TIMESTAMP NULL（当前订阅会员到期时间）
@@ -107,6 +117,7 @@
 - `updated_at`: TIMESTAMP
 
 ### 3.6 `wallet_transactions`（钱包资金变动明细表 / 不可篡改账本）
+
 - `id`: UUID 主键（`uuidv7`）
 - `user_id`: VARCHAR 外键 -> users
 - `type`: ENUM (`RECHARGE` 充值入账, `CONSUME` 算力消耗, `REFUND_DEDUCT` 退款扣回, `ADMIN_ADJUST` 人工调账)
@@ -139,6 +150,7 @@ TL + 20261213173005 + 000123
 
 1. **统一后端响应结构**：
    所有 HTTP 接口（无论成功或异常）必须由全局响应拦截器与全局异常过滤器包装为标准信封格式，**严禁直接裸返数据或数组**：
+
    ```json
    {
      "code": "SUCCESS",
@@ -148,6 +160,7 @@ TL + 20261213173005 + 000123
      "timestamp": 1734092800000
    }
    ```
+
    - `code` 为字符串业务状态码（如 `SUCCESS`、`VALIDATION_ERROR`、`INTERNAL_ERROR` 或业务错误码），`messageKey` 供前端 `i18next` 二次翻译或覆写文案。
    - 业务异常统一抛出自定义 `BusinessException(ErrorCode, messageKey, params)`，严禁在 Service 中硬编码中英文提示。
    - 校验失败：`code: "VALIDATION_ERROR"`、`messageKey: "common.validation_error"`，`data` 为 `{ issues: [{ path, messageKey, message }] }`。
@@ -176,27 +189,32 @@ TL + 20261213173005 + 000123
 ## 5. 分阶段开发路线图
 
 ### Phase 1: Monorepo 初始化与核心基础设施
+
 - 初始化 `pnpm` workspaces + Turborepo（`apps/server`、`apps/web`、`packages/shared`、`packages/db`），配置 `@/` 路径别名与 Biome。
 - 配置 PostgreSQL、Drizzle ORM 数据表 Schema 与迁移脚本（`packages/db`）、Redis（`ioredis`）以及 Better Auth 认证。
 - 实现 NestJS 全局异常过滤器、自写 `ZodValidationPipe`、基于 `zod` 校验 `process.env` 的 `ConfigService`，以及集成 `nestjs-i18n` 的统一响应拦截器。
 
 ### Phase 2: 商品目录、下单中心与支付宝沙箱对接
+
 - 编写 Seed 脚本初始化示例 `POINT_PACK`（点卡）与 `SUBSCRIPTION`（月卡）商品数据。
 - 实现 `OrderModule` 与 `PaymentModule`，接入电脑网站支付接口 `alipay.trade.page.pay`。
 - 开发前端商城页面、收银台弹窗，并通过 Socket.IO 网关实现后端收到回调后向前端实时推送 `PAYMENT_SUCCESS` 事件。
 
 ### Phase 3: 异步回调处理、复式账本与 BullMQ 异步任务
+
 - 实现 `/api/payments/alipay/notify` 回调接口，落地 RSA2 验签、Redis 分布式锁与数据库事务级幂等控制。
 - 实现复式记账钱包入账逻辑，并开发一个模拟“AI 对话测试台（Prompt Playground）”接口，用于测试高并发场景下的积分扣减安全性。
 - 实现 BullMQ 消费者，完成定时主动查单（`alipay.trade.query`）与 15 分钟超时自动关单（`alipay.trade.close`）。
 
 ### Phase 4: 退款闭环与自动化对账中心
+
 - 实现管理后台退款流程（`alipay.trade.refund`）：发起退款前校验用户剩余积分是否充足，核销对应积分并写入 `refund_records` 与负向流水。
 - 实现每日自动化对账服务（对接 `alipay.data.dataservice.bill.downloadurl.query` 并提供本地模拟账单生成器以便沙箱测试），自动识别“本地漏单”、“渠道无单”与“金额不一致”三类异常，并在管理后台通过 TanStack Table 与 Recharts 展示对账报表。
 
 ---
 
 ## 6. 环境变量模板 (`.env.example`)
+
 ```env
 DATABASE_URL="postgresql://user:password@localhost:5432/token_ledger"
 REDIS_URL="redis://localhost:6379"
@@ -221,64 +239,64 @@ ALIPAY_RETURN_URL="http://localhost:5173/checkout/result"
 
 ### 7.1 工程化与测试（根目录）
 
-| 包 | 版本 | 说明 |
-| --- | --- | --- |
-| `typescript` | `6.0.3` | 不用 7.x：`@nestjs/swagger@12` 的 peer 仅支持 `^5.5 \|\| ^6` |
-| `@biomejs/biome` | `2.6.11` | |
-| `turbo` | `2.11.14` | |
-| `vitest` | `5.1.2` | 要求 Node `^22.12 \|\| ^24 \|\| >=26` |
-| `@playwright/test` | `1.66.0` | |
-| `@types/node` | `26.6.12` | 与本地 Node 26 对齐 |
-| `pnpm` | `12.29.0` | 已作为 `packageManager` 锁定；Node 26 无 corepack，用 `npm i -g pnpm@12` 或 `pnpm self-update` 安装 |
+| 包                 | 版本      | 说明                                                                                                |
+| ------------------ | --------- | --------------------------------------------------------------------------------------------------- |
+| `typescript`       | `6.0.3`   | 不用 7.x：`@nestjs/swagger@12` 的 peer 仅支持 `^5.5 \|\| ^6`                                        |
+| `@biomejs/biome`   | `2.6.11`  |                                                                                                     |
+| `turbo`            | `2.11.14` |                                                                                                     |
+| `vitest`           | `5.1.2`   | 要求 Node `^22.12 \|\| ^24 \|\| >=26`                                                               |
+| `@playwright/test` | `1.66.0`  |                                                                                                     |
+| `@types/node`      | `26.6.12` | 与本地 Node 26 对齐                                                                                 |
+| `pnpm`             | `12.29.0` | 已作为 `packageManager` 锁定；Node 26 无 corepack，用 `npm i -g pnpm@12` 或 `pnpm self-update` 安装 |
 
 ### 7.2 共享包（`packages/shared`）
 
-| 包 | 版本 |
-| --- | --- |
-| `zod` | `4.6.7` |
-| `dayjs` | `1.11.23` |
-| `big.js` | `7.0.1`（配套 `@types/big.js@7.0.0`） |
-| `es-toolkit` | `1.54.0` |
-| `nanoid` | `6.0.2` |
-| `uuidv7` | `1.2.1` |
+| 包           | 版本                                  |
+| ------------ | ------------------------------------- |
+| `zod`        | `4.6.7`                               |
+| `dayjs`      | `1.11.23`                             |
+| `big.js`     | `7.0.1`（配套 `@types/big.js@7.0.0`） |
+| `es-toolkit` | `1.54.0`                              |
+| `nanoid`     | `6.0.2`                               |
+| `uuidv7`     | `1.2.1`                               |
 
 ### 7.3 后端（`apps/server` / `packages/db`）
 
-| 包 | 版本 | 说明 |
-| --- | --- | --- |
-| `@nestjs/core` `common` `platform-node` `websockets` `platform-socket.io` `testing` | `12.6.3` | 统一对齐 12.x |
-| `@nestjs/cli` / `@nestjs/schematics` | `12.0.15` / `12.0.17` | schematics 要求 TS 6 |
-| `rxjs` / `reflect-metadata` | `7.8.2` / `0.2.2` | Nest 12 的 peer 要求 |
-| `drizzle-orm` / `drizzle-kit` | `1.0.0-rc.6` | 1.0 目前只有 RC，锁精确版本 |
-| `pg` | `8.23.1` | |
-| `ioredis` / `bullmq` | `6.1.1` / `6.7.14` | |
-| `better-auth` | `1.7.30` | peer 已支持 drizzle `>=1.0.0-rc.1` |
-| `nestjs-i18n` | `10.8.5` | |
-| `socket.io` | `4.8.4` | 与前端 client 同版本 |
-| `alipay-sdk` | `4.14.0` | |
-| `nestjs-pino` / `pino` / `pino-http` | `5.3.2` / `10.4.0` / `11.0.0` | 按需 |
-| `@nestjs/swagger` / `@scalar/nestjs-api-reference` | `12.1.3` / `1.2.48` | 按需 |
-| `nestjs-zod` | 暂不引入 | `5.6.0` 的 peer 仅到 Nest 11 / swagger 11，与 Nest 12 不兼容 |
+| 包                                                                                  | 版本                          | 说明                                                         |
+| ----------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------ |
+| `@nestjs/core` `common` `platform-node` `websockets` `platform-socket.io` `testing` | `12.6.3`                      | 统一对齐 12.x                                                |
+| `@nestjs/cli` / `@nestjs/schematics`                                                | `12.0.15` / `12.0.17`         | schematics 要求 TS 6                                         |
+| `rxjs` / `reflect-metadata`                                                         | `7.8.2` / `0.2.2`             | Nest 12 的 peer 要求                                         |
+| `drizzle-orm` / `drizzle-kit`                                                       | `1.0.0-rc.6`                  | 1.0 目前只有 RC，锁精确版本                                  |
+| `pg`                                                                                | `8.23.1`                      |                                                              |
+| `ioredis` / `bullmq`                                                                | `6.1.1` / `6.7.14`            |                                                              |
+| `better-auth`                                                                       | `1.7.30`                      | peer 已支持 drizzle `>=1.0.0-rc.1`                           |
+| `nestjs-i18n`                                                                       | `10.8.5`                      |                                                              |
+| `socket.io`                                                                         | `4.8.4`                       | 与前端 client 同版本                                         |
+| `alipay-sdk`                                                                        | `4.14.0`                      |                                                              |
+| `nestjs-pino` / `pino` / `pino-http`                                                | `5.3.2` / `10.4.0` / `11.0.0` | 按需                                                         |
+| `@nestjs/swagger` / `@scalar/nestjs-api-reference`                                  | `12.1.3` / `1.2.48`           | 按需                                                         |
+| `nestjs-zod`                                                                        | 暂不引入                      | `5.6.0` 的 peer 仅到 Nest 11 / swagger 11，与 Nest 12 不兼容 |
 
 ### 7.4 前端（`apps/web`）
 
-| 包 | 版本 |
-| --- | --- |
-| `react` / `react-dom` | `19.3.1` |
-| `@types/react` / `@types/react-dom` | `19.3.3` / `19.3.0` |
-| `vite` / `@vitejs/plugin-react` | `8.4.2` / `6.3.1` |
-| `@tanstack/react-router` / `@tanstack/router-plugin` | `1.171.0` / `1.170.1` |
-| `@tanstack/react-query` | `5.108.7` |
-| `@tanstack/react-table` | `9.3.1` |
-| `ky` | `2.3.0` |
-| `zustand` | `5.1.0` |
-| `react-hook-form` / `@hookform/resolvers` | `7.93.0` / `7.0.16` |
-| `i18next` / `react-i18next` | `27.2.12` / `18.0.3` |
-| `tailwindcss` / `@tailwindcss/vite` | `4.3.5` |
-| `shadcn`（CLI） | `4.24.1` |
-| `lucide-react` / `sonner` | `1.91.0` / `2.0.8` |
-| `motion` / `recharts` | `15.0.2` / `3.11.3` |
-| `socket.io-client` | `4.8.4` |
+| 包                                                                   | 版本                                    |
+| -------------------------------------------------------------------- | --------------------------------------- |
+| `react` / `react-dom`                                                | `19.3.1`                                |
+| `@types/react` / `@types/react-dom`                                  | `19.3.3` / `19.3.0`                     |
+| `vite` / `@vitejs/plugin-react`                                      | `8.4.2` / `6.3.1`                       |
+| `@tanstack/react-router` / `@tanstack/router-plugin`                 | `1.171.0` / `1.170.1`                   |
+| `@tanstack/react-query`                                              | `5.108.7`                               |
+| `@tanstack/react-table`                                              | `9.3.1`                                 |
+| `ky`                                                                 | `2.3.0`                                 |
+| `zustand`                                                            | `5.1.0`                                 |
+| `react-hook-form` / `@hookform/resolvers`                            | `7.93.0` / `7.0.16`                     |
+| `i18next` / `react-i18next`                                          | `27.2.12` / `18.0.3`                    |
+| `tailwindcss` / `@tailwindcss/vite`                                  | `4.3.5`                                 |
+| `shadcn`（CLI）                                                      | `4.24.1`                                |
+| `lucide-react` / `sonner`                                            | `1.91.0` / `2.0.8`                      |
+| `motion` / `recharts`                                                | `15.0.2` / `3.11.3`                     |
+| `socket.io-client`                                                   | `4.8.4`                                 |
 | `@dnd-kit/core` / `react-dropzone` / `react-markdown` / `remark-gfm` | `6.3.1` / `20.2.2` / `10.1.0` / `4.0.1` |
 
 ### 7.5 版本约束

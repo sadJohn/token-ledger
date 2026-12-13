@@ -18,6 +18,8 @@ import { ConfigModule } from './config/config.module'
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(RequestIdMiddleware, SecurityHeadersMiddleware, AccessLogMiddleware).forRoutes('*')
+    consumer
+      .apply(RequestIdMiddleware, SecurityHeadersMiddleware, AccessLogMiddleware)
+      .forRoutes('*')
   }
 }

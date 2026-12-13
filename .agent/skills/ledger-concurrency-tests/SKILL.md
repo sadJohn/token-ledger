@@ -1,4 +1,5 @@
 ---
+
 name: ledger-concurrency-tests
 description: Verify ledger balance, idempotency and payment state machine under concurrency with reusable test cases. Use when finishing wallet, order, payment or refund logic. Do not use for unrelated CRUD tests.
 ---
@@ -17,14 +18,14 @@ description: Verify ledger balance, idempotency and payment state machine under 
 
 ## 必写用例
 
-| 场景 | 做法 | 断言 |
-| --- | --- | --- |
-| 并发扣减 | 余额 100、单价 30，`Promise.all` 并发 10 次 | 成功 3 次、失败抛余额不足、终态余额 10、流水 3 条 |
-| 重复回调 | 同一 `out_trade_no` 并发 10 次 notify | 只发放一次积分、只 1 条 `RECHARGE` 流水、其余幂等返回成功 |
-| 顺序错乱 | 先关单任务，再收到支付成功回调 | 状态保持 `CLOSED`、不发积分、写异常记录 |
-| 事务原子性 | 扣减成功但写流水抛错 | 余额与版本号回滚、无残留流水 |
-| 部分退款 | 对同一订单连续两次部分退款 | 累计退款 ≤ 订单金额、积分累计扣回正确 |
-| 重试查单 | 主动查单命中已支付 | 与 notify 幂等共用同一段逻辑，不重复入账 |
+| 场景       | 做法                                        | 断言                                                      |
+| ---------- | ------------------------------------------- | --------------------------------------------------------- |
+| 并发扣减   | 余额 100、单价 30，`Promise.all` 并发 10 次 | 成功 3 次、失败抛余额不足、终态余额 10、流水 3 条         |
+| 重复回调   | 同一 `out_trade_no` 并发 10 次 notify       | 只发放一次积分、只 1 条 `RECHARGE` 流水、其余幂等返回成功 |
+| 顺序错乱   | 先关单任务，再收到支付成功回调              | 状态保持 `CLOSED`、不发积分、写异常记录                   |
+| 事务原子性 | 扣减成功但写流水抛错                        | 余额与版本号回滚、无残留流水                              |
+| 部分退款   | 对同一订单连续两次部分退款                  | 累计退款 ≤ 订单金额、积分累计扣回正确                     |
+| 重试查单   | 主动查单命中已支付                          | 与 notify 幂等共用同一段逻辑，不重复入账                  |
 
 ## 实现要求
 
