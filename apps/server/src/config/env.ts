@@ -11,6 +11,10 @@ export const envSchema = z.object({
   DATABASE_URL: z.url().optional(),
   // Phase 1 起必填：Redis 承担单号序列、并发锁与队列
   REDIS_URL: z.url(),
+  // Better Auth 会话签名密钥，长度不足 32 字符会导致签名强度不足
+  BETTER_AUTH_SECRET: z.string().min(32, 'BETTER_AUTH_SECRET 至少需要 32 个字符'),
+  // Better Auth 对外基础地址，用于生成回调与校验来源
+  BETTER_AUTH_URL: z.url(),
   // 允许的跨域来源，逗号分隔；留空时开发环境放行所有、生产环境默认关闭跨域
   CORS_ORIGINS: z
     .string()
