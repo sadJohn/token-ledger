@@ -1,6 +1,13 @@
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'drizzle-kit'
 
-process.loadEnvFile('../../.env')
+// 用文件位置定位仓库根 .env，避免从不同 cwd 执行时读不到配置
+const envPath = fileURLToPath(new URL('../../.env', import.meta.url))
+
+if (existsSync(envPath)) {
+  process.loadEnvFile(envPath)
+}
 
 const url = process.env.DATABASE_URL
 

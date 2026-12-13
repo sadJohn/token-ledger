@@ -39,6 +39,7 @@ describe('wallet schema', () => {
       refNo,
     })
 
+    // 断言 PostgreSQL 唯一约束错误码（drizzle 1.0 会包一层 DrizzleQueryError，原始错误在 cause 上）
     await expect(
       db.insert(walletTransactions).values({
         id: randomUUID(),
@@ -49,6 +50,6 @@ describe('wallet schema', () => {
         balanceAfter: 200,
         refNo,
       }),
-    ).rejects.toThrow()
+    ).rejects.toMatchObject({ cause: { code: '23505' } })
   })
 })
