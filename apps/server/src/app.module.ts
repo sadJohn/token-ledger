@@ -7,9 +7,10 @@ import { AccessLogMiddleware } from './common/middleware/access-log.middleware.j
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js'
 import { SecurityHeadersMiddleware } from './common/middleware/security-headers.middleware.js'
 import { ConfigModule } from './config/config.module.js'
+import { RedisModule } from './modules/redis/redis.module.js'
 
 @Module({
-  imports: [ConfigModule],
+  imports: [ConfigModule, RedisModule],
   controllers: [AppController],
   providers: [
     { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },

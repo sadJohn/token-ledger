@@ -7,9 +7,10 @@ import { z } from 'zod'
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
-  // 尚未接入 db / redis 模块，暂为可选；对应模块落地后再改为必填
-  DATABASE_URL: z.string().url().optional(),
-  REDIS_URL: z.string().url().optional(),
+  // 尚未接入 db 模块，暂为可选；对应模块落地后再改为必填
+  DATABASE_URL: z.url().optional(),
+  // Phase 1 起必填：Redis 承担单号序列、并发锁与队列
+  REDIS_URL: z.url(),
   // 允许的跨域来源，逗号分隔；留空时开发环境放行所有、生产环境默认关闭跨域
   CORS_ORIGINS: z
     .string()
