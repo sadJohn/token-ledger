@@ -220,7 +220,7 @@ DATABASE_URL="postgresql://user:password@localhost:5432/token_ledger"
 REDIS_URL="redis://localhost:6379"
 CORS_ORIGINS="http://localhost:5173"
 BETTER_AUTH_SECRET="your-secret-key"
-BETTER_AUTH_URL="http://localhost:3000"
+BETTER_AUTH_URL="http://localhost:3000/api/auth"
 
 # 支付宝沙箱配置参数
 ALIPAY_APP_ID=""

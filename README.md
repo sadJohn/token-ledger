@@ -125,6 +125,7 @@ curl http://localhost:3000/api/health
 | `pnpm dev`                           | Turborepo 并行启动各应用开发模式  |
 | `pnpm build`                         | 按依赖顺序构建所有包              |
 | `pnpm typecheck`                     | 全量类型检查                      |
+| `pnpm test`                          | 全量测试（db + web）              |
 | `pnpm lint`                          | Biome 检查                        |
 | `pnpm format`                        | Biome 格式化并写入                |
 | `pnpm format:check`                  | Biome 格式检查（不写入，适合 CI） |
@@ -151,6 +152,8 @@ curl http://localhost:3000/api/health
 
 业务代码通过 `ConfigService` 读取配置，禁止散读 `process.env`。
 
+前端变量写在 `apps/web/.env`（Vite 只暴露 `VITE_` 前缀）：`VITE_API_BASE_URL` 为后端 API 基地址，默认 `http://localhost:3000/api`。
+
 ---
 
 ## 接口响应契约
@@ -174,6 +177,7 @@ curl http://localhost:3000/api/health
 - 业务异常统一抛 `BusinessException(ErrorCode, messageKey, params)`，禁止硬编码提示文案。
 - 校验失败返回 `code: "VALIDATION_ERROR"`，`data.issues` 含字段级 `path` / `messageKey` / `message`。
 - 500 异常隐藏堆栈，仅返回 `INTERNAL_ERROR` 与通用提示。
+- **例外**：`/api/auth/*` 直通 Better Auth 原生响应（成功体与错误体均为库自身格式，不套上述信封），前端在 auth 请求封装里做一次薄适配。
 
 ### 通用中间件
 
