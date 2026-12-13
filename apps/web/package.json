@@ -10,10 +10,16 @@
     "lint": "biome check src"
   },
   "dependencies": {
+    "@repo/shared": "workspace:*",
+    "@tanstack/react-query": "5.108.7",
     "@tanstack/react-router": "1.171.0",
+    "i18next": "27.2.12",
+    "ky": "2.3.0",
     "lucide-react": "1.91.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-i18next": "18.0.3",
+    "sonner": "2.0.8",
     "tailwindcss": "4.3.5"
   },
   "devDependencies": {
@@ -24,6 +30,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "typescript": "6.0.3",
-    "vite": "8.4.2"
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
   }
 }
