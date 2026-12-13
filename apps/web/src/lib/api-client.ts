@@ -29,6 +29,8 @@ async function parseEnvelope(response: Response): Promise<ApiResponse<unknown> |
 
 export const api = ky.create({
   prefix: apiBaseUrl,
+  // 前端 5173 与 API 3000 跨源，Better Auth 会话 Cookie 必须显式携带
+  credentials: 'include',
   hooks: {
     afterResponse: [
       async ({ response }) => {
@@ -44,7 +46,8 @@ export const api = ky.create({
         }
 
         if (body) {
-          unwrapEnvelope(body, response.status)
+          // 仅做信封校验：成功时原始 Response 仍需交还调用方自行解包
+          void unwrapEnvelope(body, response.status)
         }
       },
     ],
