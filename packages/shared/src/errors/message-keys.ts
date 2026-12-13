@@ -5,6 +5,7 @@ export const MessageKey = {
   Success: 'common.ok',
   InternalError: 'common.internal_error',
   ValidationError: 'common.validation_error',
+  PayloadTooLarge: 'common.payload_too_large',
   Unauthorized: 'common.unauthorized',
   Forbidden: 'common.forbidden',
   NotFound: 'common.not_found',

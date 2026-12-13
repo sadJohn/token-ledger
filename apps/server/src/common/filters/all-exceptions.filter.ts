@@ -27,6 +27,10 @@ const STATUS_DESCRIPTOR: Record<number, ErrorDescriptor> = {
     code: ErrorCode.ValidationError,
     messageKey: MessageKey.ValidationError,
   },
+  [HttpStatus.PAYLOAD_TOO_LARGE]: {
+    code: ErrorCode.PayloadTooLarge,
+    messageKey: MessageKey.PayloadTooLarge,
+  },
   [HttpStatus.UNAUTHORIZED]: {
     code: ErrorCode.Unauthorized,
     messageKey: MessageKey.Unauthorized,

@@ -5,6 +5,7 @@ export const ErrorCode = {
   Success: 'SUCCESS',
   InternalError: 'INTERNAL_ERROR',
   ValidationError: 'VALIDATION_ERROR',
+  PayloadTooLarge: 'PAYLOAD_TOO_LARGE',
   Unauthorized: 'UNAUTHORIZED',
   Forbidden: 'FORBIDDEN',
   NotFound: 'NOT_FOUND',
