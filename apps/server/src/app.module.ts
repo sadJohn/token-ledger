@@ -20,6 +20,7 @@ export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     consumer
       .apply(RequestIdMiddleware, SecurityHeadersMiddleware, AccessLogMiddleware)
-      .forRoutes('*')
+      // path-to-regexp v8 只接受具名通配符；{*path} 含零段匹配，等价于旧 '*' 的全路径覆盖
+      .forRoutes('{*path}')
   }
 }
