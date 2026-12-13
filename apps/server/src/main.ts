@@ -10,8 +10,10 @@ import {
 } from '@nestjs/platform-node'
 import { toNodeHandler } from 'better-auth/node'
 import { AppModule } from './app.module.js'
+import { recordAccessLog } from './common/middleware/access-log.middleware.js'
 import { jsonBodyMiddleware } from './common/middleware/json-body.middleware.js'
-import { REQUEST_ID_HEADER } from './common/middleware/request-id.middleware.js'
+import { ensureRequestId, REQUEST_ID_HEADER } from './common/middleware/request-id.middleware.js'
+import { applySecurityHeaders } from './common/middleware/security-headers.middleware.js'
 import { env } from './config/env.js'
 import { auth } from './modules/auth/auth.js'
 
@@ -33,13 +35,17 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks()
 
   // NodeAdapter 的 app.use(path, handler) 会像 Express 一样剥离挂载前缀，
-  // 而 Better Auth 需要完整的 /api/auth 路径来匹配默认 basePath，故按路径显式分派
+  // 而 Better Auth 需要完整的 /api/auth 路径来匹配默认 basePath，故按路径显式分派。
+  // 该分派先于 Nest 路由，需手动补齐 requestId、安全头与访问日志。
   const authHandler = toNodeHandler(auth)
   app.use((req: NodeRequest, res: NodeResponse, next: (err?: unknown) => void) => {
     if (!req.url?.startsWith('/api/auth')) {
       next()
       return
     }
+    ensureRequestId(req, res)
+    applySecurityHeaders(res)
+    recordAccessLog(req, res)
     void authHandler(req, res).catch(next)
   })
 

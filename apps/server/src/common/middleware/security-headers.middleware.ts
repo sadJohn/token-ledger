@@ -15,12 +15,17 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
 }
 
+/** 供 Nest 中间件与 main.ts 的 /api/auth 分派共用，保证所有响应头一致。 */
+export function applySecurityHeaders(res: NodeResponse): void {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    res.setHeader(name, value)
+  }
+}
+
 @Injectable()
 export class SecurityHeadersMiddleware implements NestMiddleware<NodeRequest, NodeResponse> {
   use(_req: NodeRequest, res: NodeResponse, next: () => void): void {
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
-      res.setHeader(name, value)
-    }
+    applySecurityHeaders(res)
     next()
   }
 }
