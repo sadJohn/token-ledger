@@ -44,6 +44,7 @@ export const enUS = {
     open_alipay: 'Open Alipay cashier',
     waiting: 'Waiting for payment… {{time}} left',
     expired: 'Order expired, please place a new order',
+    success: 'Payment succeeded',
   },
   order: {
     status: {

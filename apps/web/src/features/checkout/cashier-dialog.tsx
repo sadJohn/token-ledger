@@ -2,6 +2,7 @@ import type { OrderDto } from '@repo/shared'
 import { centsToYuan } from '@repo/shared'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { orderStatusMessageKey } from '@/features/orders/order-status'
+import { usePaymentSuccess } from '@/features/realtime/use-payment-success'
 
 interface CashierDialogProps {
   order: OrderDto
@@ -23,6 +25,11 @@ interface CashierDialogProps {
 export function CashierDialog({ order, payUrl, open, onOpenChange }: CashierDialogProps) {
   const { t } = useTranslation()
   const [remainingSeconds, setRemainingSeconds] = useState(() => secondsUntil(order.expiredAt))
+
+  usePaymentSuccess(order.orderNo, () => {
+    toast.success(t('cashier.success'))
+    onOpenChange(false)
+  })
 
   useEffect(() => {
     if (!open) {

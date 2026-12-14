@@ -44,6 +44,7 @@ export const zhCN = {
     open_alipay: '打开支付宝收银台',
     waiting: '等待支付中… 剩余 {{time}}',
     expired: '订单已过期，请重新下单',
+    success: '支付成功',
   },
   order: {
     status: {
