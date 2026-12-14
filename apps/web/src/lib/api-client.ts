@@ -3,7 +3,7 @@ import { ErrorCode, MessageKey } from '@repo/shared'
 import ky from 'ky'
 import { ApiError } from './api-error'
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api'
+export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api'
 
 /** 业务成功码之外一律抛 ApiError，保证调用方拿到的始终是 data 本身。 */
 export function unwrapEnvelope<T>(body: ApiResponse<T>, status = 200): T {
@@ -53,3 +53,15 @@ export const api = ky.create({
     ],
   },
 })
+
+/** GET 请求并直接返回信封中的 data，非 2xx 与业务失败均由 api 拦截器抛 ApiError。 */
+export async function apiGet<T>(path: string): Promise<T> {
+  const body = await api.get(path).json<ApiResponse<T>>()
+  return unwrapEnvelope(body)
+}
+
+/** POST 请求并直接返回信封中的 data，json 省略时不携带请求体。 */
+export async function apiPost<T>(path: string, json?: unknown): Promise<T> {
+  const body = await api.post(path, { json }).json<ApiResponse<T>>()
+  return unwrapEnvelope(body)
+}

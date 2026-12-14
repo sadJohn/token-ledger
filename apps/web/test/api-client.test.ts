@@ -1,6 +1,6 @@
 import { ErrorCode } from '@repo/shared'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, unwrapEnvelope } from '../src/lib/api-client'
+import { api, apiGet, apiPost, unwrapEnvelope } from '../src/lib/api-client'
 import { ApiError } from '../src/lib/api-error'
 
 afterEach(() => {
@@ -37,6 +37,50 @@ describe('unwrapEnvelope', () => {
       expect(error).toBeInstanceOf(ApiError)
       expect((error as ApiError).messageKey).toBe('wallet.error.insufficient_balance')
     }
+  })
+})
+
+describe('apiGet / apiPost', () => {
+  it('apiGet 解包信封直接返回 data', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              code: ErrorCode.Success,
+              messageKey: 'common.ok',
+              message: 'ok',
+              data: [{ id: 'p1' }],
+              timestamp: 1,
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          ),
+      ),
+    )
+
+    await expect(apiGet<{ id: string }[]>('products')).resolves.toEqual([{ id: 'p1' }])
+  })
+
+  it('apiPost 业务失败时抛 ApiError 且携带 messageKey', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              code: ErrorCode.ProductNotFound,
+              messageKey: 'product.error.not_found',
+              message: '商品不存在',
+              data: null,
+              timestamp: 1,
+            }),
+            { status: 404, headers: { 'content-type': 'application/json' } },
+          ),
+      ),
+    )
+
+    await expect(apiPost('orders', { productId: 'p1' })).rejects.toBeInstanceOf(ApiError)
   })
 })
 
