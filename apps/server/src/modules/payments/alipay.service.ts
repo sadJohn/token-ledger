@@ -15,6 +15,23 @@ export interface AlipayOptions {
 /** 注入令牌用 Symbol，避免与其他模块的字符串令牌意外重名。 */
 export const ALIPAY_OPTIONS = Symbol('ALIPAY_OPTIONS')
 
+/** 主动查单的白名单结果，避免把渠道返回的其他字段带出边界。 */
+export interface TradeQueryResult {
+  code: string
+  msg: string
+  subCode?: string
+  tradeStatus?: string
+  tradeNo?: string
+  totalAmount?: string
+}
+
+/** 关单结果：调用方把 ACQ.TRADE_NOT_EXIST 视为已关闭。 */
+export interface TradeCloseResult {
+  code: string
+  msg: string
+  subCode?: string
+}
+
 /**
  * 环境变量里的密钥以单行字符串保存，换行写作字面量 \n；
  * SDK 需要真实换行的 PEM，这里统一还原（已是真实换行时保持原样）。
@@ -65,5 +82,42 @@ export class AlipayService {
         product_code: 'FAST_INSTANT_TRADE_PAY',
       },
     })
+  }
+
+  /**
+   * 主动查单：用于 BullMQ 补偿与关单前二次确认。
+   * 传 validateSign 让 SDK 校验渠道响应的 RSA2 签名，防止伪造响应。
+   */
+  async queryTrade(orderNo: string): Promise<TradeQueryResult> {
+    const result = await this.sdk.exec(
+      'alipay.trade.query',
+      { bizContent: { out_trade_no: orderNo } },
+      { validateSign: true },
+    )
+
+    return {
+      code: result.code,
+      msg: result.msg,
+      subCode: result.subCode,
+      tradeStatus: result.tradeStatus,
+      tradeNo: result.tradeNo,
+      totalAmount: result.totalAmount,
+    }
+  }
+
+  /** 关闭渠道交易；调用方负责把 ACQ.TRADE_NOT_EXIST 视为已关闭。 */
+  async closeTrade(orderNo: string): Promise<TradeCloseResult> {
+    const result = await this.sdk.exec(
+      'alipay.trade.close',
+      { bizContent: { out_trade_no: orderNo } },
+      { validateSign: true },
+    )
+
+    return { code: result.code, msg: result.msg, subCode: result.subCode }
+  }
+
+  /** 回调验签：使用原始（未 URL decode）表单值，对应 SDK 的 V2 语义。 */
+  verifyNotifySign(rawParams: Record<string, string>): boolean {
+    return this.sdk.checkNotifySignV2(rawParams)
   }
 }
