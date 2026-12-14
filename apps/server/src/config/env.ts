@@ -25,6 +25,18 @@ export const envSchema = z.object({
         .map((item) => item.trim())
         .filter(Boolean),
     ),
+  // 支付宝沙箱应用 ID（开放平台应用唯一标识）
+  ALIPAY_APP_ID: z.string().min(1),
+  // 支付宝网关地址，沙箱为 https://openapi-sandbox.dl.alipaydev.com/gateway.do
+  ALIPAY_GATEWAY: z.url(),
+  // 应用私钥（RSA2），多行 PEM 在环境变量中用字面量 \n 书写，由 AlipayService 还原
+  ALIPAY_PRIVATE_KEY: z.string().min(1),
+  // 支付宝公钥（RSA2），用于回调与响应验签
+  ALIPAY_PUBLIC_KEY: z.string().min(1),
+  // 异步回调地址，必须是支付宝可访问的公网地址
+  ALIPAY_NOTIFY_URL: z.url(),
+  // 支付完成后浏览器回跳地址（前端支付结果页）
+  ALIPAY_RETURN_URL: z.url(),
 })
 
 export type Env = z.infer<typeof envSchema>

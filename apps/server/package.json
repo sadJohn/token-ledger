@@ -17,6 +17,7 @@
     "@nestjs/platform-node": "12.6.3",
     "@repo/db": "workspace:*",
     "@repo/shared": "workspace:*",
+    "alipay-sdk": "4.14.0",
     "better-auth": "1.7.30",
     "dayjs": "1.11.23",
     "drizzle-orm": "1.0.0-rc.6",

@@ -10,11 +10,20 @@ import { ConfigModule } from './config/config.module.js'
 import { AuthModule } from './modules/auth/auth.module.js'
 import { OrderNoModule } from './modules/order-no/order-no.module.js'
 import { OrdersModule } from './modules/orders/orders.module.js'
+import { PaymentsModule } from './modules/payments/payments.module.js'
 import { ProductsModule } from './modules/products/products.module.js'
 import { RedisModule } from './modules/redis/redis.module.js'
 
 @Module({
-  imports: [ConfigModule, RedisModule, AuthModule, OrderNoModule, ProductsModule, OrdersModule],
+  imports: [
+    ConfigModule,
+    RedisModule,
+    AuthModule,
+    OrderNoModule,
+    ProductsModule,
+    OrdersModule,
+    PaymentsModule,
+  ],
   controllers: [AppController],
   providers: [
     { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
