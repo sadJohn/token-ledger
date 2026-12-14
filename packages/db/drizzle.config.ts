@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'drizzle-kit'
 
-// 用文件位置定位仓库根 .env，避免从不同 cwd 执行时读不到配置
+// 用文件位置定位仓库根 .env，避免从不同 cwd 执行时读不到配置。
+// 此处不复用 src/load-env.ts：drizzle-kit 用自己的打包器加载配置，跨目录的相对 `.js` 导入不可靠。
 const envPath = fileURLToPath(new URL('../../.env', import.meta.url))
 
 if (existsSync(envPath)) {
