@@ -15,6 +15,11 @@ export const ErrorCode = {
   OrderStatusInvalid: 'ORDER_STATUS_INVALID',
   OrderNoUnavailable: 'ORDER_NO_UNAVAILABLE',
   PaymentInitFailed: 'PAYMENT_INIT_FAILED',
+  InsufficientBalance: 'INSUFFICIENT_BALANCE',
+  PaymentAmountMismatch: 'PAYMENT_AMOUNT_MISMATCH',
+  PaymentAppIdMismatch: 'PAYMENT_APP_ID_MISMATCH',
+  PaymentSignInvalid: 'PAYMENT_SIGN_INVALID',
+  PaymentStatusNotPayable: 'PAYMENT_STATUS_NOT_PAYABLE',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]

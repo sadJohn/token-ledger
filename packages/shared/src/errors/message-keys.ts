@@ -15,6 +15,11 @@ export const MessageKey = {
   OrderStatusInvalid: 'order.error.status_invalid',
   OrderNoUnavailable: 'order.error.order_no_unavailable',
   PaymentInitFailed: 'payment.error.init_failed',
+  InsufficientBalance: 'wallet.error.insufficient_balance',
+  PaymentAmountMismatch: 'payment.error.amount_mismatch',
+  PaymentAppIdMismatch: 'payment.error.app_id_mismatch',
+  PaymentSignInvalid: 'payment.error.sign_invalid',
+  PaymentStatusNotPayable: 'payment.error.status_not_payable',
 } as const
 
 export type MessageKey = (typeof MessageKey)[keyof typeof MessageKey]
