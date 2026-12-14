@@ -12,6 +12,7 @@ import { OrderNoModule } from './modules/order-no/order-no.module.js'
 import { OrdersModule } from './modules/orders/orders.module.js'
 import { PaymentsModule } from './modules/payments/payments.module.js'
 import { ProductsModule } from './modules/products/products.module.js'
+import { RealtimeModule } from './modules/realtime/realtime.module.js'
 import { RedisModule } from './modules/redis/redis.module.js'
 
 @Module({
@@ -23,6 +24,7 @@ import { RedisModule } from './modules/redis/redis.module.js'
     ProductsModule,
     OrdersModule,
     PaymentsModule,
+    RealtimeModule,
   ],
   controllers: [AppController],
   providers: [
