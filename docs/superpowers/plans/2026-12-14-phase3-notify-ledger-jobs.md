@@ -1554,8 +1554,14 @@ git commit -m "test(server): 新增账本并发与回调幂等集成测试"
 - Produces:
   - `walletQueryKey = ['wallet']`
   - `useWallet(enabled: boolean): UseQueryResult<WalletDto>`
+  - `newIdempotencyKey(): string`（`crypto.randomUUID()`）
   - `runPlayground(input: PlaygroundRequest): Promise<PlaygroundResult>`
   - `/wallet` 页面（余额、播放测试台、并发压测）
+
+> **幂等键约束（后端 Task 5 已强制）**：`POST /api/playground/completions` 的 `idempotencyKey` 是必填字段，服务端按它去重扣费。
+> - 一次“用户提交意图”对应一个键，**请求重试必须复用同一个键**，否则重试会二次扣费；
+> - 用户**主动再点一次运行**（明确要跑第二次）必须生成新键，否则会被服务端当成重复请求吞掉、不扣费也不返回新结果；
+> - 并发压测的每个请求都必须用**各自独立**的键，否则 N 个请求会塌缩成一次扣减，压测结果失真。
 
 - [ ] **Step 1: 写钱包请求封装的失败测试**
 
@@ -1586,7 +1592,9 @@ describe('runPlayground', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const { runPlayground } = await import('../src/features/wallet/api')
-    await expect(runPlayground({ prompt: 'hi', points: 10 })).resolves.toEqual({
+    await expect(
+      runPlayground({ prompt: 'hi', points: 10, idempotencyKey: 'idem-key-0001' }),
+    ).resolves.toEqual({
       replyKey: 'playground.mock_reply',
       balance: 90,
       chargedPoints: 10,
@@ -1615,7 +1623,11 @@ describe('runPlayground', () => {
     )
 
     const { runPlayground } = await import('../src/features/wallet/api')
-    const error = await runPlayground({ prompt: 'hi', points: 10 }).catch((caught: unknown) => caught)
+    const error = await runPlayground({
+      prompt: 'hi',
+      points: 10,
+      idempotencyKey: 'idem-key-0002',
+    }).catch((caught: unknown) => caught)
 
     expect(error).toBeInstanceOf(ApiError)
     expect((error as ApiError).code).toBe('INSUFFICIENT_BALANCE')
@@ -1650,6 +1662,11 @@ export function useWallet(enabled: boolean): UseQueryResult<WalletDto> {
   })
 }
 
+/** 生成一次“用户提交意图”的幂等键；重试复用、重新运行重取。 */
+export function newIdempotencyKey(): string {
+  return crypto.randomUUID()
+}
+
 export function runPlayground(input: PlaygroundRequest): Promise<PlaygroundResult> {
   return apiPost<PlaygroundResult>('playground/completions', input)
 }
@@ -1671,7 +1688,9 @@ Expected: PASS。
 - `const walletQuery = useWallet(Boolean(session))`；加载态显示 `common.loading`，错误 toast。
 - 余额卡片：`{wallet.data?.balance ?? 0}`，订阅到期时间非空时显示 `wallet.subscription_expires`。
 - Prompt Playground 表单：`textarea`（prompt）+ `number` 输入（points，默认 10），提交调 `runPlayground`，成功后 `toast.success(t('wallet.playground.reply', { points: result.chargedPoints }))`、展示 `t(result.replyKey, { points: result.chargedPoints })`，并 `await walletQuery.refetch()`。
-- 并发压测：count 输入（默认 10）、points 输入，点击后用 `Promise.allSettled(Array.from({ length: count }, () => runPlayground({ prompt: 'concurrency', points })))` 并发请求，统计成功 / 失败数并 `toast.info(t('wallet.concurrency.result', { success, failed }))`，随后 `refetch()`；失败原因中 `INSUFFICIENT_BALANCE` 属预期，不逐条弹错。
+  - 提交前用 `useRef` 持有当前意图的幂等键：点击时若为空则 `newIdempotencyKey()` 生成并保存，**自动重试 / 用户重试同一请求时复用该键**；请求成功或失败后清空，下一次点击重新生成。
+  - `disabled={pending}` 仍需保留，但它只是体验优化，正确性由幂等键保证（多标签页、弱网重放都覆盖得住）。
+- 并发压测：count 输入（默认 10）、points 输入，点击后用 `Promise.allSettled(Array.from({ length: count }, () => runPlayground({ prompt: 'concurrency', points, idempotencyKey: newIdempotencyKey() })))` 并发请求，**每个请求各自生成独立幂等键**（共用同一个键会被服务端去重，压测会退化成一次扣减），统计成功 / 失败数并 `toast.info(t('wallet.concurrency.result', { success, failed }))`，随后 `refetch()`；失败原因中 `INSUFFICIENT_BALANCE` 属预期，不逐条弹错。
 - 失败兜底：`cause instanceof Error ? cause.message : t('common.internal_error')`。
 
 - [ ] **Step 6: 导航与 i18n**
@@ -1715,7 +1734,7 @@ pnpm --filter @repo/web typecheck
 pnpm --filter @repo/web dev
 ```
 
-Expected：登录后访问 `http://localhost:5173/wallet` 看到余额与测试台；运行一次 Playground 后余额减少；并发测试在余额不足时统计出失败次数且余额不为负。`routeTree.gen.ts` 由 TanStack Router Vite 插件自动生成，**禁止手改**。
+Expected：登录后访问 `http://localhost:5173/wallet` 看到余额与测试台；运行一次 Playground 后余额减少；并发测试在余额不足时统计出失败次数且余额不为负。**同一意图连点两次只扣一次**（复用幂等键），余额不变；点“重新运行”则生成新键正常扣费。`routeTree.gen.ts` 由 TanStack Router Vite 插件自动生成，**禁止手改**。
 
 - [ ] **Step 8: 提交**
 
