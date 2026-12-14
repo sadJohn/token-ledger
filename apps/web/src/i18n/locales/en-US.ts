@@ -28,4 +28,36 @@ export const enUS = {
       name: 'Subscription · 30 Days',
     },
   },
+  auth: {
+    title: 'Sign in or sign up',
+    email: 'Email',
+    password: 'Password',
+    signIn: 'Sign in',
+    signUp: 'Sign up',
+    failed: 'Sign-in failed, please try again',
+  },
+  cashier: {
+    title: 'Cashier',
+    order_no: 'Order No.',
+    amount: 'Amount due',
+    status: 'Status',
+    open_alipay: 'Open Alipay cashier',
+    waiting: 'Waiting for payment… {{time}} left',
+    expired: 'Order expired, please place a new order',
+  },
+  order: {
+    status: {
+      PENDING: 'Pending payment',
+      PAYING: 'Processing payment',
+      PAID: 'Paid',
+      CLOSED: 'Closed',
+      REFUNDED: 'Refunded',
+      PARTIALLY_REFUNDED: 'Partially refunded',
+    },
+  },
+  result: {
+    title: 'Payment result',
+    missing_order: 'Missing order number, unable to look up the payment result',
+    back: 'Back to store',
+  },
 } as const

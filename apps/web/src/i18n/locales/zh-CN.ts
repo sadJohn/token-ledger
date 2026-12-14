@@ -28,4 +28,36 @@ export const zhCN = {
       name: '订阅会员 · 30 天',
     },
   },
+  auth: {
+    title: '登录或注册',
+    email: '邮箱',
+    password: '密码',
+    signIn: '登录',
+    signUp: '注册',
+    failed: '登录失败，请重试',
+  },
+  cashier: {
+    title: '收银台',
+    order_no: '订单号',
+    amount: '应付金额',
+    status: '状态',
+    open_alipay: '打开支付宝收银台',
+    waiting: '等待支付中… 剩余 {{time}}',
+    expired: '订单已过期，请重新下单',
+  },
+  order: {
+    status: {
+      PENDING: '待支付',
+      PAYING: '支付处理中',
+      PAID: '已支付',
+      CLOSED: '已关闭',
+      REFUNDED: '已退款',
+      PARTIALLY_REFUNDED: '部分退款',
+    },
+  },
+  result: {
+    title: '支付结果',
+    missing_order: '缺少订单号，无法查询支付结果',
+    back: '返回商城',
+  },
 } as const

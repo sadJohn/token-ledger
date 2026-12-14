@@ -1,7 +1,7 @@
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { Toaster } from 'sonner'
-import { SiteHeader } from '../components/site-header'
-import type { RouterContext } from '../router'
+import { SiteHeader } from '@/components/site-header'
+import type { RouterContext } from '@/router'
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   component: RootLayout,
@@ -9,7 +9,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootLayout() {
   return (
-    <main className="min-h-screen bg-neutral-950 text-neutral-100">
+    <main className="min-h-screen bg-background text-foreground">
       <SiteHeader />
       <Outlet />
       <Toaster richColors />

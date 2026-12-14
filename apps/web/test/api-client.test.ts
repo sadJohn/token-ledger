@@ -1,7 +1,7 @@
 import { ErrorCode } from '@repo/shared'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, apiGet, apiPost, unwrapEnvelope } from '../src/lib/api-client'
-import { ApiError } from '../src/lib/api-error'
+import { api, apiGet, apiPost, unwrapEnvelope } from '@/lib/api-client'
+import { ApiError } from '@/lib/api-error'
 
 afterEach(() => {
   vi.unstubAllGlobals()

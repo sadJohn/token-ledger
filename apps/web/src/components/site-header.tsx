@@ -1,6 +1,7 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { authClient } from '../lib/auth-client'
+import { Button } from '@/components/ui/button'
+import { authClient } from '@/lib/auth-client'
 
 export function SiteHeader() {
   const { t } = useTranslation()
@@ -13,31 +14,24 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="border-b border-neutral-800">
+    <header className="border-b border-border">
       <nav className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
         <Link to="/" className="text-lg font-semibold tracking-tight">
           TokenLedger
         </Link>
         {session ? (
           <div className="flex items-center gap-3">
-            <span className="text-sm text-neutral-400">
+            <span className="text-sm text-muted-foreground">
               {session.user.name || session.user.email}
             </span>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm transition hover:border-neutral-500"
-            >
+            <Button variant="outline" size="sm" onClick={handleSignOut}>
               {t('nav.logout')}
-            </button>
+            </Button>
           </div>
         ) : (
-          <a
-            href="/login"
-            className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm transition hover:border-neutral-500"
-          >
-            {t('nav.login')}
-          </a>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/login">{t('nav.login')}</Link>
+          </Button>
         )}
       </nav>
     </header>

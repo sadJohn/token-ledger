@@ -1,6 +1,9 @@
 import type { ProductDto } from '@repo/shared'
 import { centsToYuan } from '@repo/shared'
 import { useTranslation } from 'react-i18next'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 interface ProductGridProps {
   products: ProductDto[]
@@ -13,25 +16,20 @@ export function ProductGrid({ products, onBuy }: ProductGridProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {products.map((product) => (
-        <article
-          key={product.id}
-          className="flex flex-col gap-4 rounded-xl border border-neutral-800 bg-neutral-900/60 p-6"
-        >
-          <span className="w-fit rounded-full border border-neutral-700 px-3 py-1 text-xs text-neutral-400">
-            {t(`catalog.type.${product.type}`)}
-          </span>
-          <h2 className="text-xl font-medium">{t(product.nameKey)}</h2>
-          <p className="text-3xl font-semibold tracking-tight">
-            ¥{centsToYuan(product.priceCents)}
-          </p>
-          <button
-            type="button"
-            onClick={() => onBuy(product)}
-            className="mt-auto rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-950 transition hover:bg-white"
-          >
-            {t('catalog.buy')}
-          </button>
-        </article>
+        <Card key={product.id}>
+          <CardHeader>
+            <Badge variant="outline" className="w-fit">
+              {t(`catalog.type.${product.type}`)}
+            </Badge>
+            <CardTitle className="text-xl">{t(product.nameKey)}</CardTitle>
+          </CardHeader>
+          <CardContent className="mt-auto flex flex-col gap-4">
+            <p className="text-3xl font-semibold tracking-tight">
+              ¥{centsToYuan(product.priceCents)}
+            </p>
+            <Button onClick={() => onBuy(product)}>{t('catalog.buy')}</Button>
+          </CardContent>
+        </Card>
       ))}
     </div>
   )
