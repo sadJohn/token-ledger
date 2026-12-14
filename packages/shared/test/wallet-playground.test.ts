@@ -16,9 +16,32 @@ describe('wallet schemas', () => {
 })
 
 describe('playground schema', () => {
+  const key = 'idem-key-0001'
+
   it('prompt 不能为空，points 必须为正整数', () => {
-    expect(playgroundRequestSchema.safeParse({ prompt: 'hi', points: 10 }).success).toBe(true)
-    expect(playgroundRequestSchema.safeParse({ prompt: '', points: 10 }).success).toBe(false)
-    expect(playgroundRequestSchema.safeParse({ prompt: 'hi', points: 0 }).success).toBe(false)
+    expect(
+      playgroundRequestSchema.safeParse({ prompt: 'hi', points: 10, idempotencyKey: key }).success,
+    ).toBe(true)
+    expect(
+      playgroundRequestSchema.safeParse({ prompt: '', points: 10, idempotencyKey: key }).success,
+    ).toBe(false)
+    expect(
+      playgroundRequestSchema.safeParse({ prompt: 'hi', points: 0, idempotencyKey: key }).success,
+    ).toBe(false)
+  })
+
+  it('幂等键必填且长度受限', () => {
+    expect(playgroundRequestSchema.safeParse({ prompt: 'hi', points: 10 }).success).toBe(false)
+    expect(
+      playgroundRequestSchema.safeParse({ prompt: 'hi', points: 10, idempotencyKey: 'short' })
+        .success,
+    ).toBe(false)
+    expect(
+      playgroundRequestSchema.safeParse({
+        prompt: 'hi',
+        points: 10,
+        idempotencyKey: 'k'.repeat(65),
+      }).success,
+    ).toBe(false)
   })
 })
