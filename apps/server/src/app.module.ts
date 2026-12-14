@@ -8,10 +8,11 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware.j
 import { SecurityHeadersMiddleware } from './common/middleware/security-headers.middleware.js'
 import { ConfigModule } from './config/config.module.js'
 import { OrderNoModule } from './modules/order-no/order-no.module.js'
+import { ProductsModule } from './modules/products/products.module.js'
 import { RedisModule } from './modules/redis/redis.module.js'
 
 @Module({
-  imports: [ConfigModule, RedisModule, OrderNoModule],
+  imports: [ConfigModule, RedisModule, OrderNoModule, ProductsModule],
   controllers: [AppController],
   providers: [
     { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },

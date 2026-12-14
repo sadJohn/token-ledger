@@ -19,6 +19,7 @@
     "@repo/shared": "workspace:*",
     "better-auth": "1.7.30",
     "dayjs": "1.11.23",
+    "drizzle-orm": "1.0.0-rc.6",
     "ioredis": "6.1.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",

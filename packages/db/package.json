@@ -21,7 +21,8 @@
     "test": "vitest run",
     "lint": "biome check src test drizzle.config.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:seed": "tsc -p tsconfig.json && node dist/seed.js"
   },
   "dependencies": {
     "drizzle-orm": "1.0.0-rc.6",
