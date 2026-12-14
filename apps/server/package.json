@@ -21,6 +21,7 @@
     "@repo/shared": "workspace:*",
     "alipay-sdk": "4.14.0",
     "better-auth": "1.7.30",
+    "big.js": "7.0.1",
     "dayjs": "1.11.23",
     "drizzle-orm": "1.0.0-rc.6",
     "ioredis": "6.1.1",
@@ -33,6 +34,7 @@
   "devDependencies": {
     "@nestjs/cli": "12.0.15",
     "@nestjs/schematics": "12.0.17",
+    "@types/big.js": "7.0.0",
     "@types/node": "26.6.12",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

@@ -6,6 +6,7 @@ import type { OrdersService } from '../src/modules/orders/orders.service.js'
 import type { AlipayService } from '../src/modules/payments/alipay.service.js'
 import type { PaymentsRepository } from '../src/modules/payments/payments.repository.js'
 import { PaymentsService } from '../src/modules/payments/payments.service.js'
+import type { PaymentGateway } from '../src/modules/realtime/payment.gateway.js'
 
 const ORDER_NO = 'TL20261214000001'
 const CREATED_AT = new Date('2026-12-14T00:00:00.000Z')
@@ -48,6 +49,11 @@ function fakeAlipay() {
   return { alipay: { createPagePayUrl } as unknown as AlipayService, createPagePayUrl }
 }
 
+/** createPagePay 不触发推送，这里只补构造参数。 */
+function fakeGateway() {
+  return { emitPaymentSuccess: vi.fn() } as unknown as PaymentGateway
+}
+
 describe('PaymentsService.createPagePay', () => {
   it('已过期的 PENDING 订单抛 ORDER_EXPIRED，且不写流水、不调支付宝', async () => {
     const { repository, ensureInitRecord } = fakeRepository()
@@ -56,6 +62,7 @@ describe('PaymentsService.createPagePay', () => {
       fakeOrders(orderWith({ expiredAt: new Date(Date.now() - 60_000) })),
       repository,
       alipay,
+      fakeGateway(),
     )
 
     const error = await service.createPagePay('u1', ORDER_NO).catch((caught: unknown) => caught)
@@ -73,6 +80,7 @@ describe('PaymentsService.createPagePay', () => {
       fakeOrders(orderWith({ status: 'CLOSED' })),
       repository,
       alipay,
+      fakeGateway(),
     )
 
     const error = await service.createPagePay('u1', ORDER_NO).catch((caught: unknown) => caught)
@@ -86,7 +94,7 @@ describe('PaymentsService.createPagePay', () => {
   it('正常 PENDING 订单先写 INIT 流水，再返回支付宝跳转链接', async () => {
     const { repository, ensureInitRecord } = fakeRepository()
     const { alipay, createPagePayUrl } = fakeAlipay()
-    const service = new PaymentsService(fakeOrders(orderWith({})), repository, alipay)
+    const service = new PaymentsService(fakeOrders(orderWith({})), repository, alipay, fakeGateway())
 
     const result = await service.createPagePay('u1', ORDER_NO)
 
@@ -105,7 +113,7 @@ describe('PaymentsService.createPagePay', () => {
     createPagePayUrl.mockImplementation(() => {
       throw new Error('sign failed')
     })
-    const service = new PaymentsService(fakeOrders(orderWith({})), repository, alipay)
+    const service = new PaymentsService(fakeOrders(orderWith({})), repository, alipay, fakeGateway())
 
     const error = await service.createPagePay('u1', ORDER_NO).catch((caught: unknown) => caught)
 

@@ -1,9 +1,10 @@
 import { HttpStatus, Injectable } from '@nestjs/common'
-import { ErrorCode, MessageKey, type PagePayResult } from '@repo/shared'
+import { ErrorCode, MessageKey, type PagePayResult, yuanToCents } from '@repo/shared'
 import { BusinessException } from '../../common/exceptions/business.exception.js'
 import { OrdersService } from '../orders/orders.service.js'
-import { AlipayService } from './alipay.service.js'
-import { PaymentsRepository } from './payments.repository.js'
+import { PaymentGateway } from '../realtime/payment.gateway.js'
+import { AlipayService, type TradeQueryResult } from './alipay.service.js'
+import { type PaidOrderInput, PaymentsRepository } from './payments.repository.js'
 
 @Injectable()
 export class PaymentsService {
@@ -11,6 +12,7 @@ export class PaymentsService {
     private readonly ordersService: OrdersService,
     private readonly paymentsRepository: PaymentsRepository,
     private readonly alipayService: AlipayService,
+    private readonly paymentGateway: PaymentGateway,
   ) {}
 
   /**
@@ -60,5 +62,86 @@ export class PaymentsService {
         HttpStatus.BAD_GATEWAY,
       )
     }
+  }
+
+  /**
+   * 支付成功入账的唯一入口：回调、主动查单、关单前二次确认都走这里，
+   * 保证幂等与账本逻辑只有一份实现。
+   */
+  async confirmPaid(input: PaidOrderInput): Promise<{ credited: boolean }> {
+    const outcome = await this.paymentsRepository.applyPaidAndCredit(input)
+
+    if (outcome.kind === 'credited') {
+      this.paymentGateway.emitPaymentSuccess(outcome.userId, input.orderNo)
+      return { credited: true }
+    }
+
+    return { credited: false }
+  }
+
+  /** 主动查单补偿：只处理仍为 PENDING 的订单，渠道成功则复用入账链路。 */
+  async syncOrderWithChannel(orderNo: string): Promise<'paid' | 'ignored'> {
+    const order = await this.paymentsRepository.findByOrderNo(orderNo)
+    if (order?.status !== 'PENDING') {
+      return 'ignored'
+    }
+
+    const trade = await this.alipayService.queryTrade(orderNo)
+    if (trade.tradeStatus !== 'TRADE_SUCCESS' && trade.tradeStatus !== 'TRADE_FINISHED') {
+      return 'ignored'
+    }
+
+    await this.creditFromTrade(orderNo, trade)
+
+    return 'paid'
+  }
+
+  /** 主动查单与关单补查共用：把渠道交易快照转成入账输入。 */
+  private async creditFromTrade(orderNo: string, trade: TradeQueryResult): Promise<void> {
+    await this.confirmPaid({
+      orderNo,
+      tradeNo: trade.tradeNo ?? '',
+      totalAmountCents: yuanToCents(trade.totalAmount ?? '0'),
+      rawNotifyPayload: { source: 'trade.query', ...trade },
+    })
+  }
+
+  /**
+   * 超时关单：先查单确认渠道侧确实未支付，避免把已付款订单关掉。
+   * 若渠道已支付则转为入账；否则先关渠道再关本地订单。
+   */
+  async closeExpiredOrder(orderNo: string): Promise<void> {
+    const order = await this.paymentsRepository.findByOrderNo(orderNo)
+    if (order?.status !== 'PENDING') {
+      return
+    }
+
+    const trade = await this.alipayService.queryTrade(orderNo)
+    if (trade.tradeStatus === 'TRADE_SUCCESS' || trade.tradeStatus === 'TRADE_FINISHED') {
+      await this.creditFromTrade(orderNo, trade)
+      return
+    }
+
+    const close = await this.alipayService.closeTrade(orderNo)
+    // ACQ.TRADE_NOT_EXIST 说明渠道侧没有可关闭的交易，等价于已关闭
+    if (close.code === '10000' || close.subCode === 'ACQ.TRADE_NOT_EXIST') {
+      await this.paymentsRepository.closePendingOrder(orderNo)
+      return
+    }
+
+    // 查单与关单之间用户可能完成支付，此时关单会因状态不合法失败：
+    // 补查一次把竞态收敛为正常入账，避免有效支付被当成关单失败。
+    const latest = await this.alipayService.queryTrade(orderNo)
+    if (latest.tradeStatus === 'TRADE_SUCCESS' || latest.tradeStatus === 'TRADE_FINISHED') {
+      await this.creditFromTrade(orderNo, latest)
+      return
+    }
+
+    throw new BusinessException(
+      ErrorCode.PaymentInitFailed,
+      MessageKey.PaymentInitFailed,
+      { orderNo },
+      HttpStatus.BAD_GATEWAY,
+    )
   }
 }
