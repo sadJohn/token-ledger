@@ -9,6 +9,12 @@ export const MessageKey = {
   Unauthorized: 'common.unauthorized',
   Forbidden: 'common.forbidden',
   NotFound: 'common.not_found',
+  ProductNotFound: 'product.error.not_found',
+  OrderNotFound: 'order.error.not_found',
+  OrderExpired: 'order.error.expired',
+  OrderStatusInvalid: 'order.error.status_invalid',
+  OrderNoUnavailable: 'order.error.order_no_unavailable',
+  PaymentInitFailed: 'payment.error.init_failed',
 } as const
 
 export type MessageKey = (typeof MessageKey)[keyof typeof MessageKey]

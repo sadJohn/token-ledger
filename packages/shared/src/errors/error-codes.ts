@@ -9,6 +9,12 @@ export const ErrorCode = {
   Unauthorized: 'UNAUTHORIZED',
   Forbidden: 'FORBIDDEN',
   NotFound: 'NOT_FOUND',
+  ProductNotFound: 'PRODUCT_NOT_FOUND',
+  OrderNotFound: 'ORDER_NOT_FOUND',
+  OrderExpired: 'ORDER_EXPIRED',
+  OrderStatusInvalid: 'ORDER_STATUS_INVALID',
+  OrderNoUnavailable: 'ORDER_NO_UNAVAILABLE',
+  PaymentInitFailed: 'PAYMENT_INIT_FAILED',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]

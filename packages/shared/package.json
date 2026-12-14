@@ -18,10 +18,15 @@
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
     "lint": "biome check src"
   },
   "dependencies": {
+    "big.js": "7.0.1",
     "zod": "4.6.7"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "@types/big.js": "7.0.0",
+    "vitest": "5.1.2"
+  }
 }
