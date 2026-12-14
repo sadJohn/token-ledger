@@ -8,6 +8,7 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
     "lint": "biome check src"
   },
   "dependencies": {
@@ -17,9 +18,11 @@
     "@repo/db": "workspace:*",
     "@repo/shared": "workspace:*",
     "better-auth": "1.7.30",
+    "dayjs": "1.11.23",
     "ioredis": "6.1.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
+    "uuidv7": "1.2.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
