@@ -2,7 +2,8 @@ import { HttpStatus, Injectable } from '@nestjs/common'
 import { buildOrderNo, ErrorCode, MessageKey, type OrderNoPrefix } from '@repo/shared'
 import dayjs from 'dayjs'
 import { BusinessException } from '../../common/exceptions/business.exception.js'
-import type { RedisService } from '../redis/redis.service.js'
+// 必须用值导入：import type 会在编译期擦除引用，导致 emitDecoratorMetadata 只能推断出 Function，Nest DI 无法解析
+import { RedisService } from '../redis/redis.service.js'
 
 /** 日序列 key 的 TTL：2 天足够覆盖跨零点仍在途的并发，且不让 key 无限堆积（spec §3.7）。 */
 const SEQ_TTL_SECONDS = 172_800
