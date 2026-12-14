@@ -4,6 +4,7 @@ import { AppController } from './app.controller.js'
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js'
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js'
 import { AccessLogMiddleware } from './common/middleware/access-log.middleware.js'
+import { formBodyMiddleware } from './common/middleware/form-body.middleware.js'
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js'
 import { SecurityHeadersMiddleware } from './common/middleware/security-headers.middleware.js'
 import { ConfigModule } from './config/config.module.js'
@@ -35,7 +36,12 @@ import { RedisModule } from './modules/redis/redis.module.js'
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     consumer
-      .apply(RequestIdMiddleware, SecurityHeadersMiddleware, AccessLogMiddleware)
+      .apply(
+        RequestIdMiddleware,
+        SecurityHeadersMiddleware,
+        AccessLogMiddleware,
+        formBodyMiddleware,
+      )
       // path-to-regexp v8 只接受具名通配符；{*path} 含零段匹配，等价于旧 '*' 的全路径覆盖
       .forRoutes('{*path}')
   }

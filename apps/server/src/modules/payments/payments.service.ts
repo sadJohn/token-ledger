@@ -79,6 +79,14 @@ export class PaymentsService {
     return { credited: false }
   }
 
+  /**
+   * 延迟支付审计：渠道已收款但订单处于终态时，保留渠道成功事实与原始报文，
+   * 供人工审核或退款取证；订单状态与钱包均不变。
+   */
+  async recordLatePayment(input: PaidOrderInput): Promise<void> {
+    await this.paymentsRepository.recordChannelSuccess(input)
+  }
+
   /** 主动查单补偿：只处理仍为 PENDING 的订单，渠道成功则复用入账链路。 */
   async syncOrderWithChannel(orderNo: string): Promise<'paid' | 'ignored'> {
     const order = await this.paymentsRepository.findByOrderNo(orderNo)

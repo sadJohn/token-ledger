@@ -180,6 +180,32 @@ export class PaymentsRepository {
     })
   }
 
+  /** 已关单后延迟支付的审计落库：只记录渠道成功事实，不改订单与钱包。 */
+  async recordChannelSuccess(input: PaidOrderInput): Promise<void> {
+    await db
+      .insert(paymentRecords)
+      .values({
+        id: uuidv7(),
+        orderNo: input.orderNo,
+        channel: 'ALIPAY_SANDBOX',
+        outTradeNo: input.orderNo,
+        tradeNo: input.tradeNo,
+        amountCents: input.totalAmountCents,
+        status: 'SUCCESS',
+        rawNotifyPayload: input.rawNotifyPayload,
+      })
+      .onConflictDoUpdate({
+        target: paymentRecords.outTradeNo,
+        set: {
+          tradeNo: input.tradeNo,
+          amountCents: input.totalAmountCents,
+          status: 'SUCCESS',
+          rawNotifyPayload: input.rawNotifyPayload,
+          updatedAt: new Date(),
+        },
+      })
+  }
+
   /** 超时关单：仅 PENDING 可关闭，并把 INIT 流水同步为 CLOSED。 */
   async closePendingOrder(orderNo: string): Promise<{ kind: 'closed' } | { kind: 'not_pending' }> {
     return db.transaction(async (tx) => {

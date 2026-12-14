@@ -4,16 +4,19 @@ import { ConfigService } from '../../config/config.service.js'
 import { OrdersModule } from '../orders/orders.module.js'
 import { RealtimeModule } from '../realtime/realtime.module.js'
 import { ALIPAY_OPTIONS, type AlipayOptions, AlipayService } from './alipay.service.js'
+import { PaymentNotifyController } from './payment-notify.controller.js'
+import { PaymentNotifyService } from './payment-notify.service.js'
 import { PaymentsController } from './payments.controller.js'
 import { PaymentsRepository } from './payments.repository.js'
 import { PaymentsService } from './payments.service.js'
 
 @Module({
   imports: [OrdersModule, RealtimeModule],
-  controllers: [PaymentsController],
+  controllers: [PaymentsController, PaymentNotifyController],
   providers: [
     PaymentsRepository,
     PaymentsService,
+    PaymentNotifyService,
     AlipayService,
     SessionGuard,
     {
