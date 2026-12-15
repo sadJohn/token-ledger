@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { getOrderApi, orderQueryKey } from '@/features/orders/api'
-import { orderStatusMessageKey } from '@/features/orders/order-status'
+import { isSettled, orderStatusMessageKey } from '@/features/orders/order-status'
+
+/** 未终态时的轮询间隔：与查单任务 1 分钟级补偿配合，3 秒足够及时又不打扰。 */
+const RESULT_POLL_INTERVAL_MS = 3_000
 
 export const Route = createFileRoute('/checkout/result')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -25,6 +28,12 @@ function CheckoutResultPage() {
     queryKey: orderQueryKey(outTradeNo ?? ''),
     queryFn: () => getOrderApi(outTradeNo ?? ''),
     enabled: Boolean(outTradeNo),
+    // 回调漏单时状态要等 1~3 分钟后的查单任务才补成 PAID，页面停留在前台也需要自动刷新；
+    // 终态后停止轮询，避免无谓请求。
+    refetchInterval: (query) => {
+      const status = query.state.data?.status
+      return status && isSettled(status) ? false : RESULT_POLL_INTERVAL_MS
+    },
   })
 
   return (
