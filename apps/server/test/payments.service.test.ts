@@ -94,7 +94,12 @@ describe('PaymentsService.createPagePay', () => {
   it('正常 PENDING 订单先写 INIT 流水，再返回支付宝跳转链接', async () => {
     const { repository, ensureInitRecord } = fakeRepository()
     const { alipay, createPagePayUrl } = fakeAlipay()
-    const service = new PaymentsService(fakeOrders(orderWith({})), repository, alipay, fakeGateway())
+    const service = new PaymentsService(
+      fakeOrders(orderWith({})),
+      repository,
+      alipay,
+      fakeGateway(),
+    )
 
     const result = await service.createPagePay('u1', ORDER_NO)
 
@@ -113,7 +118,12 @@ describe('PaymentsService.createPagePay', () => {
     createPagePayUrl.mockImplementation(() => {
       throw new Error('sign failed')
     })
-    const service = new PaymentsService(fakeOrders(orderWith({})), repository, alipay, fakeGateway())
+    const service = new PaymentsService(
+      fakeOrders(orderWith({})),
+      repository,
+      alipay,
+      fakeGateway(),
+    )
 
     const error = await service.createPagePay('u1', ORDER_NO).catch((caught: unknown) => caught)
 

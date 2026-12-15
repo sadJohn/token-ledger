@@ -158,13 +158,13 @@ Expected: PASS。
 
 `apps/server/src/common/i18n/messages.ts` 补 5 个 Key 的 zh-CN / en-US 文案：
 
-| Key                                    | zh-CN                    | en-US                                          |
-| -------------------------------------- | ------------------------ | ---------------------------------------------- |
-| `wallet.error.insufficient_balance`    | 算力积分余额不足         | Insufficient credit balance                    |
-| `payment.error.amount_mismatch`        | 回调金额与订单金额不一致 | The notified amount does not match the order   |
-| `payment.error.app_id_mismatch`        | 回调应用标识不匹配       | The notified app id does not match             |
-| `payment.error.sign_invalid`           | 回调签名校验失败         | Invalid notify signature                       |
-| `payment.error.status_not_payable`     | 订单当前状态不可支付     | The order is not payable in its current status |
+| Key                                 | zh-CN                    | en-US                                          |
+| ----------------------------------- | ------------------------ | ---------------------------------------------- |
+| `wallet.error.insufficient_balance` | 算力积分余额不足         | Insufficient credit balance                    |
+| `payment.error.amount_mismatch`     | 回调金额与订单金额不一致 | The notified amount does not match the order   |
+| `payment.error.app_id_mismatch`     | 回调应用标识不匹配       | The notified app id does not match             |
+| `payment.error.sign_invalid`        | 回调签名校验失败         | Invalid notify signature                       |
+| `payment.error.status_not_payable`  | 订单当前状态不可支付     | The order is not payable in its current status |
 
 - [ ] **Step 6: 构建与验证**
 
@@ -268,7 +268,11 @@ describe('AlipayService.closeTrade', () => {
   beforeEach(() => exec.mockReset())
 
   it('调用 alipay.trade.close 并返回 code/subCode', async () => {
-    exec.mockResolvedValue({ code: '40004', msg: 'Business Failed', subCode: 'ACQ.TRADE_NOT_EXIST' })
+    exec.mockResolvedValue({
+      code: '40004',
+      msg: 'Business Failed',
+      subCode: 'ACQ.TRADE_NOT_EXIST',
+    })
 
     const result = await makeService().closeTrade('TL20261214000001')
 
@@ -416,9 +420,17 @@ const ORDER: OrderEntity = {
   updatedAt: new Date('2026-12-14T00:00:00.000Z'),
 }
 
-function fakeRepo(overrides: Partial<Record<'findByOrderNo' | 'applyPaidAndCredit' | 'closePendingOrder', unknown>> = {}) {
+function fakeRepo(
+  overrides: Partial<
+    Record<'findByOrderNo' | 'applyPaidAndCredit' | 'closePendingOrder', unknown>
+  > = {},
+) {
   const findByOrderNo = vi.fn(async () => ORDER)
-  const applyPaidAndCredit = vi.fn(async () => ({ kind: 'credited', userId: 'u1', pointsGranted: 1000 }))
+  const applyPaidAndCredit = vi.fn(async () => ({
+    kind: 'credited',
+    userId: 'u1',
+    pointsGranted: 1000,
+  }))
   const closePendingOrder = vi.fn(async () => ({ kind: 'closed' }))
   return {
     repository: {
@@ -434,7 +446,10 @@ function fakeRepo(overrides: Partial<Record<'findByOrderNo' | 'applyPaidAndCredi
 }
 
 function fakeAlipay(overrides: { query?: unknown; close?: unknown } = {}) {
-  const queryTrade = vi.fn(overrides.query ?? (async () => ({ code: '10000', msg: 'Success', tradeStatus: 'WAIT_BUYER_PAY' })))
+  const queryTrade = vi.fn(
+    overrides.query ??
+      (async () => ({ code: '10000', msg: 'Success', tradeStatus: 'WAIT_BUYER_PAY' })),
+  )
   const closeTrade = vi.fn(overrides.close ?? (async () => ({ code: '10000', msg: 'Success' })))
   return {
     alipay: { queryTrade, closeTrade, createPagePayUrl: vi.fn() } as unknown as AlipayService,
@@ -478,7 +493,9 @@ describe('PaymentsService.confirmPaid', () => {
   })
 
   it('重复回调（already_paid）不重复推送', async () => {
-    const { repository } = fakeRepo({ applyPaidAndCredit: vi.fn(async () => ({ kind: 'already_paid', userId: 'u1' })) })
+    const { repository } = fakeRepo({
+      applyPaidAndCredit: vi.fn(async () => ({ kind: 'already_paid', userId: 'u1' })),
+    })
     const { gateway, emitPaymentSuccess } = fakeGateway()
     const { alipay } = fakeAlipay()
     const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
@@ -510,7 +527,13 @@ describe('PaymentsService.syncOrderWithChannel', () => {
   it('渠道返回 TRADE_SUCCESS 时走同一 confirmPaid 逻辑', async () => {
     const { repository, applyPaidAndCredit } = fakeRepo()
     const { alipay, queryTrade } = fakeAlipay({
-      query: async () => ({ code: '10000', msg: 'Success', tradeStatus: 'TRADE_SUCCESS', tradeNo: 't1', totalAmount: '10.00' }),
+      query: async () => ({
+        code: '10000',
+        msg: 'Success',
+        tradeStatus: 'TRADE_SUCCESS',
+        tradeNo: 't1',
+        totalAmount: '10.00',
+      }),
     })
     const { gateway } = fakeGateway()
     const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
@@ -527,7 +550,13 @@ describe('PaymentsService.closeExpiredOrder', () => {
   it('渠道已支付时转为入账，不再关单', async () => {
     const { repository, closePendingOrder } = fakeRepo()
     const { alipay, closeTrade } = fakeAlipay({
-      query: async () => ({ code: '10000', msg: 'Success', tradeStatus: 'TRADE_SUCCESS', tradeNo: 't1', totalAmount: '10.00' }),
+      query: async () => ({
+        code: '10000',
+        msg: 'Success',
+        tradeStatus: 'TRADE_SUCCESS',
+        tradeNo: 't1',
+        totalAmount: '10.00',
+      }),
     })
     const { gateway } = fakeGateway()
     const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
@@ -553,7 +582,11 @@ describe('PaymentsService.closeExpiredOrder', () => {
   it('渠道返回 ACQ.TRADE_NOT_EXIST 视为已关闭，继续关本地订单', async () => {
     const { repository, closePendingOrder } = fakeRepo()
     const { alipay } = fakeAlipay({
-      close: async () => ({ code: '40004', msg: 'Business Failed', subCode: 'ACQ.TRADE_NOT_EXIST' }),
+      close: async () => ({
+        code: '40004',
+        msg: 'Business Failed',
+        subCode: 'ACQ.TRADE_NOT_EXIST',
+      }),
     })
     const { gateway } = fakeGateway()
     const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
@@ -730,7 +763,11 @@ describe('RedisLockService', () => {
     const lock = new RedisLockService(service)
 
     await expect(
-      lock.acquireWithRetry('lock:payment:notify:TL1', { ttlMs: 30_000, attempts: 3, intervalMs: 0 }),
+      lock.acquireWithRetry('lock:payment:notify:TL1', {
+        ttlMs: 30_000,
+        attempts: 3,
+        intervalMs: 0,
+      }),
     ).resolves.toBeNull()
   })
 })
@@ -874,7 +911,13 @@ Expected: PASS。
 ```ts
 const ack = await service.handle(
   'out_trade_no=TL1&total_amount=10.00&trade_status=TRADE_SUCCESS&app_id=app-1',
-  { out_trade_no: 'TL1', total_amount: '10.00', trade_status: 'TRADE_SUCCESS', app_id: 'app-1', trade_no: 't1' },
+  {
+    out_trade_no: 'TL1',
+    total_amount: '10.00',
+    trade_status: 'TRADE_SUCCESS',
+    app_id: 'app-1',
+    trade_no: 't1',
+  },
 )
 
 expect(ack).toBe(true)
@@ -1058,8 +1101,17 @@ describe('WalletService.consume', () => {
   })
 
   it('余额不足异常原样向上抛', async () => {
-    const error = new BusinessException(ErrorCode.InsufficientBalance, 'wallet.error.insufficient_balance', undefined, 409)
-    const { repository } = fakeRepo({ consume: async () => { throw error } })
+    const error = new BusinessException(
+      ErrorCode.InsufficientBalance,
+      'wallet.error.insufficient_balance',
+      undefined,
+      409,
+    )
+    const { repository } = fakeRepo({
+      consume: async () => {
+        throw error
+      },
+    })
 
     await expect(new WalletService(repository).consume('u1', 10)).rejects.toBe(error)
   })
@@ -1350,7 +1402,9 @@ try {
   await this.orderQueue.enqueueOrderJobs(orderNo)
 } catch (cause) {
   // 订单已落库，投递失败不能回滚下单；Webhook 与人工查单仍可兜底
-  this.logger.error(`订单 ${orderNo} 延时任务投递失败: ${cause instanceof Error ? cause.message : String(cause)}`)
+  this.logger.error(
+    `订单 ${orderNo} 延时任务投递失败: ${cause instanceof Error ? cause.message : String(cause)}`,
+  )
 }
 ```
 
@@ -1577,17 +1631,18 @@ afterEach(() => {
 
 describe('runPlayground', () => {
   it('POST playground/completions 并解包 data', async () => {
-    const fetchMock = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          code: 'SUCCESS',
-          messageKey: 'common.ok',
-          message: 'ok',
-          data: { replyKey: 'playground.mock_reply', balance: 90, chargedPoints: 10 },
-          timestamp: 1,
-        }),
-        { status: 200, headers: { 'content-type': 'application/json' } },
-      ),
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            code: 'SUCCESS',
+            messageKey: 'common.ok',
+            message: 'ok',
+            data: { replyKey: 'playground.mock_reply', balance: 90, chargedPoints: 10 },
+            timestamp: 1,
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
     )
     vi.stubGlobal('fetch', fetchMock)
 
@@ -1608,17 +1663,18 @@ describe('runPlayground', () => {
   it('余额不足时抛 ApiError 并携带 INSUFFICIENT_BALANCE', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            code: 'INSUFFICIENT_BALANCE',
-            messageKey: 'wallet.error.insufficient_balance',
-            message: '算力积分余额不足',
-            data: null,
-            timestamp: 1,
-          }),
-          { status: 409, headers: { 'content-type': 'application/json' } },
-        ),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              code: 'INSUFFICIENT_BALANCE',
+              messageKey: 'wallet.error.insufficient_balance',
+              message: '算力积分余额不足',
+              data: null,
+              timestamp: 1,
+            }),
+            { status: 409, headers: { 'content-type': 'application/json' } },
+          ),
       ),
     )
 

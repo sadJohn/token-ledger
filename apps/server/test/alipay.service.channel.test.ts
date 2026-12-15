@@ -58,7 +58,11 @@ describe('AlipayService.closeTrade', () => {
   beforeEach(() => exec.mockReset())
 
   it('调用 alipay.trade.close 并返回 code/subCode', async () => {
-    exec.mockResolvedValue({ code: '40004', msg: 'Business Failed', subCode: 'ACQ.TRADE_NOT_EXIST' })
+    exec.mockResolvedValue({
+      code: '40004',
+      msg: 'Business Failed',
+      subCode: 'ACQ.TRADE_NOT_EXIST',
+    })
 
     const result = await makeService().closeTrade('TL20261214000001')
 

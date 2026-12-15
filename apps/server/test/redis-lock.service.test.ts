@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { RedisLockService } from '../src/modules/redis/redis-lock.service.js'
 import type { RedisService } from '../src/modules/redis/redis.service.js'
+import { RedisLockService } from '../src/modules/redis/redis-lock.service.js'
 
 function fakeRedis(setResults: Array<'OK' | null>) {
   const set = vi.fn(async () => setResults.shift() ?? null)

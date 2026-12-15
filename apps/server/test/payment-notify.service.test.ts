@@ -134,10 +134,7 @@ describe('PaymentNotifyService.handle', () => {
   it('已关单后延迟支付：审计落库后仍返回 true，避免支付宝重试', async () => {
     const { service, confirmPaid, recordLatePayment, release } = makeService()
     confirmPaid.mockRejectedValueOnce(
-      new BusinessException(
-        ErrorCode.PaymentStatusNotPayable,
-        MessageKey.PaymentStatusNotPayable,
-      ),
+      new BusinessException(ErrorCode.PaymentStatusNotPayable, MessageKey.PaymentStatusNotPayable),
     )
 
     await expect(service.handle(RAW_BODY, DECODED)).resolves.toBe(true)

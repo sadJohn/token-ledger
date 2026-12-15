@@ -22,7 +22,9 @@ const ORDER: OrderEntity = {
 }
 
 function fakeRepo(
-  overrides: Partial<Record<'findByOrderNo' | 'applyPaidAndCredit' | 'closePendingOrder', unknown>> = {},
+  overrides: Partial<
+    Record<'findByOrderNo' | 'applyPaidAndCredit' | 'closePendingOrder', unknown>
+  > = {},
 ) {
   const findByOrderNo = vi.fn(async () => ORDER)
   const applyPaidAndCredit = vi.fn(async () => ({
@@ -46,7 +48,8 @@ function fakeRepo(
 
 function fakeAlipay(overrides: { query?: unknown; close?: unknown } = {}) {
   const queryTrade = vi.fn(
-    overrides.query ?? (async () => ({ code: '10000', msg: 'Success', tradeStatus: 'WAIT_BUYER_PAY' })),
+    overrides.query ??
+      (async () => ({ code: '10000', msg: 'Success', tradeStatus: 'WAIT_BUYER_PAY' })),
   )
   const closeTrade = vi.fn(overrides.close ?? (async () => ({ code: '10000', msg: 'Success' })))
   return {
@@ -180,7 +183,11 @@ describe('PaymentsService.closeExpiredOrder', () => {
   it('渠道返回 ACQ.TRADE_NOT_EXIST 视为已关闭，继续关本地订单', async () => {
     const { repository, closePendingOrder } = fakeRepo()
     const { alipay } = fakeAlipay({
-      close: async () => ({ code: '40004', msg: 'Business Failed', subCode: 'ACQ.TRADE_NOT_EXIST' }),
+      close: async () => ({
+        code: '40004',
+        msg: 'Business Failed',
+        subCode: 'ACQ.TRADE_NOT_EXIST',
+      }),
     })
     const { gateway } = fakeGateway()
     const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
@@ -193,7 +200,11 @@ describe('PaymentsService.closeExpiredOrder', () => {
   it('关单返回状态错误时补查一次，已支付则转为入账', async () => {
     const { repository, applyPaidAndCredit, closePendingOrder } = fakeRepo()
     const { alipay, queryTrade } = fakeAlipay({
-      close: async () => ({ code: '40004', msg: 'Business Failed', subCode: 'ACQ.TRADE_STATUS_ERROR' }),
+      close: async () => ({
+        code: '40004',
+        msg: 'Business Failed',
+        subCode: 'ACQ.TRADE_STATUS_ERROR',
+      }),
     })
     queryTrade
       .mockResolvedValueOnce({ code: '10000', msg: 'Success', tradeStatus: 'WAIT_BUYER_PAY' })
@@ -219,14 +230,16 @@ describe('PaymentsService.closeExpiredOrder', () => {
   it('关单失败且补查仍未支付时抛 PAYMENT_INIT_FAILED（502）', async () => {
     const { repository, closePendingOrder } = fakeRepo()
     const { alipay } = fakeAlipay({
-      close: async () => ({ code: '40004', msg: 'Business Failed', subCode: 'ACQ.TRADE_STATUS_ERROR' }),
+      close: async () => ({
+        code: '40004',
+        msg: 'Business Failed',
+        subCode: 'ACQ.TRADE_STATUS_ERROR',
+      }),
     })
     const { gateway } = fakeGateway()
     const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
 
-    const error = await service
-      .closeExpiredOrder(ORDER.orderNo)
-      .catch((caught: unknown) => caught)
+    const error = await service.closeExpiredOrder(ORDER.orderNo).catch((caught: unknown) => caught)
 
     expect(error).toBeInstanceOf(BusinessException)
     expect((error as BusinessException).code).toBe(ErrorCode.PaymentInitFailed)
