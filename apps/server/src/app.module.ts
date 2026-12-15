@@ -10,6 +10,7 @@ import { SecurityHeadersMiddleware } from './common/middleware/security-headers.
 import { ConfigModule } from './config/config.module.js'
 import { AuthModule } from './modules/auth/auth.module.js'
 import { OrderNoModule } from './modules/order-no/order-no.module.js'
+import { OrderJobsWorkerModule } from './modules/orders/jobs/order-jobs.worker.module.js'
 import { OrdersModule } from './modules/orders/orders.module.js'
 import { PaymentsModule } from './modules/payments/payments.module.js'
 import { PlaygroundModule } from './modules/playground/playground.module.js'
@@ -27,6 +28,7 @@ import { WalletModule } from './modules/wallet/wallet.module.js'
     ProductsModule,
     OrdersModule,
     PaymentsModule,
+    OrderJobsWorkerModule,
     RealtimeModule,
     WalletModule,
     PlaygroundModule,

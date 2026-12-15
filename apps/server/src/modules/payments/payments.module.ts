@@ -33,5 +33,7 @@ import { PaymentsService } from './payments.service.js'
       }),
     },
   ],
+  // JobsModule 的订单任务处理器需要调用主动查单与超时关单
+  exports: [PaymentsService],
 })
 export class PaymentsModule {}

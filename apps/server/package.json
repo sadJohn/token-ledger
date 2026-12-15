@@ -22,6 +22,7 @@
     "alipay-sdk": "4.14.0",
     "better-auth": "1.7.30",
     "big.js": "7.0.1",
+    "bullmq": "6.7.14",
     "dayjs": "1.11.23",
     "drizzle-orm": "1.0.0-rc.6",
     "ioredis": "6.1.1",

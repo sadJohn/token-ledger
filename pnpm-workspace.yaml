@@ -11,3 +11,6 @@ minimumReleaseAgeExclude:
   - "@biomejs/cli-linux-x64-musl@2.6.11"
   - "@biomejs/cli-linux-x64@2.6.11"
   - "@biomejs/cli-win32-arm64@2.6.11"
+# msgpackr-extract 是 msgpackr（BullMQ 依赖）的可选原生加速器，只放行它的安装脚本
+allowBuilds:
+  msgpackr-extract: true

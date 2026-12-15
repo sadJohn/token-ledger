@@ -1,9 +1,10 @@
-import { HttpStatus, Injectable } from '@nestjs/common'
+import { HttpStatus, Injectable, Logger } from '@nestjs/common'
 import { type CreateOrderInput, ErrorCode, MessageKey, type OrderDto } from '@repo/shared'
 import { uuidv7 } from 'uuidv7'
 import { BusinessException } from '../../common/exceptions/business.exception.js'
 import { OrderNoService } from '../order-no/order-no.service.js'
 import { ProductsService } from '../products/products.service.js'
+import { OrderJobsService } from './jobs/order-jobs.service.js'
 import type { OrderWithProduct } from './orders.repository.js'
 import { OrdersRepository } from './orders.repository.js'
 
@@ -26,10 +27,13 @@ export function toOrderDto({ order, productNameKey }: OrderWithProduct): OrderDt
 
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name)
+
   constructor(
     private readonly repository: OrdersRepository,
     private readonly productsService: ProductsService,
     private readonly orderNoService: OrderNoService,
+    private readonly orderJobs: OrderJobsService,
   ) {}
 
   /** 下单顺序固定：先校验商品 → 再取单号 → 最后落库，保证单号失败时不留残缺订单。 */
@@ -56,6 +60,15 @@ export class OrdersService {
       status: 'PENDING',
       expiredAt: new Date(Date.now() + ORDER_TTL_MS),
     })
+
+    try {
+      await this.orderJobs.enqueueOrderJobs(orderNo)
+    } catch (cause) {
+      // 订单已落库，投递失败不能回滚下单；Webhook 与人工查单仍可兜底
+      this.logger.error(
+        `订单 ${orderNo} 延时任务投递失败: ${cause instanceof Error ? cause.message : String(cause)}`,
+      )
+    }
 
     return toOrderDto({ order: row, productNameKey: product.nameKey })
   }

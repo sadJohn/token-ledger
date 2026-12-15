@@ -1,0 +1,48 @@
+import { Injectable } from '@nestjs/common'
+import { JobQueue, JobQueueService } from '../../queue/job-queue.service.js'
+import {
+  CLOSE_DELAY_MS,
+  ORDER_JOB,
+  ORDER_QUEUE_NAME,
+  QUERY_DELAYS_MS,
+} from './order-job.constants.js'
+
+@Injectable()
+export class OrderJobsService {
+  private readonly queue: JobQueue
+
+  constructor(jobQueue: JobQueueService) {
+    this.queue = jobQueue.queue(ORDER_QUEUE_NAME)
+  }
+
+  /**
+   * 下单成功后投递 4 个延时任务：3 次主动查单 + 1 次超时关单。
+   * jobId 由订单号派生，重复投递同一订单时 BullMQ 不会产生重复任务；
+   * 分隔符用 `-`，BullMQ 会拒绝含 `:` 且分段不为 3 的自定义 jobId。
+   */
+  async enqueueOrderJobs(orderNo: string): Promise<void> {
+    await Promise.all([
+      ...QUERY_DELAYS_MS.map((delay) =>
+        this.queue.add(
+          ORDER_JOB.Query,
+          { orderNo },
+          {
+            delay,
+            jobId: `query-${orderNo}-${delay}`,
+            attempts: 3,
+            backoff: { type: 'exponential', delay: 5_000 },
+          },
+        ),
+      ),
+      this.queue.add(
+        ORDER_JOB.Close,
+        { orderNo },
+        {
+          delay: CLOSE_DELAY_MS,
+          jobId: `close-${orderNo}`,
+          attempts: 1,
+        },
+      ),
+    ])
+  }
+}

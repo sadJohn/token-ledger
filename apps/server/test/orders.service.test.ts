@@ -2,6 +2,7 @@ import { ErrorCode, MessageKey, type ProductDto } from '@repo/shared'
 import { describe, expect, it, vi } from 'vitest'
 import { BusinessException } from '../src/common/exceptions/business.exception.js'
 import type { OrderNoService } from '../src/modules/order-no/order-no.service.js'
+import type { OrderJobsService } from '../src/modules/orders/jobs/order-jobs.service.js'
 import type { OrdersRepository, OrderWithProduct } from '../src/modules/orders/orders.repository.js'
 import { OrdersService } from '../src/modules/orders/orders.service.js'
 import type { ProductsService } from '../src/modules/products/products.service.js'
@@ -44,6 +45,14 @@ function fakeOrderNo(next: () => Promise<string>) {
   return { next: vi.fn(next) } as unknown as OrderNoService
 }
 
+function fakeOrderJobs(enqueue: () => Promise<void> = async () => undefined) {
+  const enqueueOrderJobs = vi.fn(enqueue)
+  return {
+    orderJobs: { enqueueOrderJobs } as unknown as OrderJobsService,
+    enqueueOrderJobs,
+  }
+}
+
 describe('OrdersService.create', () => {
   it('商品不存在时抛 PRODUCT_NOT_FOUND（404），且不写入订单行', async () => {
     const { repository, insert } = fakeRepository()
@@ -51,6 +60,7 @@ describe('OrdersService.create', () => {
       repository,
       fakeProducts(null),
       fakeOrderNo(async () => 'TL20261214000001'),
+      fakeOrderJobs().orderJobs,
     )
 
     const error = await service
@@ -77,6 +87,7 @@ describe('OrdersService.create', () => {
       fakeOrderNo(async () => {
         throw orderNoError
       }),
+      fakeOrderJobs().orderJobs,
     )
 
     const error = await service
@@ -89,10 +100,12 @@ describe('OrdersService.create', () => {
 
   it('正常下单时金额取商品价、状态为 PENDING、单号取自号服务', async () => {
     const { repository, insert } = fakeRepository()
+    const { orderJobs, enqueueOrderJobs } = fakeOrderJobs()
     const service = new OrdersService(
       repository,
       fakeProducts(PRODUCT),
       fakeOrderNo(async () => 'TL20261214000001'),
+      orderJobs,
     )
 
     const created = await service.create('u1', { productId: PRODUCT.id })
@@ -116,6 +129,26 @@ describe('OrdersService.create', () => {
         status: 'PENDING',
       }),
     )
+    expect(enqueueOrderJobs).toHaveBeenCalledWith('TL20261214000001')
+  })
+
+  it('延时任务投递失败时下单仍成功返回，不因队列故障回滚订单', async () => {
+    const { repository } = fakeRepository()
+    const { orderJobs, enqueueOrderJobs } = fakeOrderJobs(async () => {
+      throw new Error('redis down')
+    })
+    const service = new OrdersService(
+      repository,
+      fakeProducts(PRODUCT),
+      fakeOrderNo(async () => 'TL20261214000003'),
+      orderJobs,
+    )
+
+    const created = await service.create('u1', { productId: PRODUCT.id })
+
+    expect(enqueueOrderJobs).toHaveBeenCalledWith('TL20261214000003')
+    expect(created.orderNo).toBe('TL20261214000003')
+    expect(created.status).toBe('PENDING')
   })
 })
 
@@ -141,6 +174,7 @@ describe('OrdersService.getOwnedOrder', () => {
       repository,
       fakeProducts(PRODUCT),
       fakeOrderNo(async () => 'TL20261214000002'),
+      fakeOrderJobs().orderJobs,
     )
 
     const error = await service
