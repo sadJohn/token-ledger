@@ -7,6 +7,7 @@ import { auth } from './auth.js'
 export interface SessionUser {
   id: string
   email: string
+  role: 'USER' | 'ADMIN'
 }
 
 @Injectable()
@@ -18,6 +19,11 @@ export class AuthService {
       return null
     }
 
-    return { id: session.user.id, email: session.user.email }
+    return {
+      id: session.user.id,
+      email: session.user.email,
+      // 早期用户行没有 role 时按普通用户兜底，避免历史会话直接失去访问能力
+      role: session.user.role === 'ADMIN' ? 'ADMIN' : 'USER',
+    }
   }
 }

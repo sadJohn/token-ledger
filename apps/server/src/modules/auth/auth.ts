@@ -11,7 +11,11 @@ const config = new ConfigService()
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: 'pg', schema }),
   // 用户表沿用 packages/db 中的 users（表名与模型名都要对齐，否则适配器找不到 schema[model]）
-  user: { modelName: 'users' },
+  user: {
+    modelName: 'users',
+    // 角色由数据库直接维护（应用内不可自助注册为管理员），input: false 禁止通过注册接口写入
+    additionalFields: { role: { type: 'string', defaultValue: 'USER', input: false } },
+  },
   emailAndPassword: { enabled: true },
   secret: config.get('BETTER_AUTH_SECRET'),
   baseURL: config.get('BETTER_AUTH_URL'),
