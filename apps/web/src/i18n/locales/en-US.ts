@@ -11,6 +11,7 @@ export const enUS = {
   nav: {
     login: 'Sign in',
     logout: 'Sign out',
+    wallet: 'Wallet',
   },
   catalog: {
     title: 'Credits Store',
@@ -60,5 +61,26 @@ export const enUS = {
     title: 'Payment result',
     missing_order: 'Missing order number, unable to look up the payment result',
     back: 'Back to store',
+  },
+  wallet: {
+    title: 'My Wallet',
+    balance: 'Credit balance',
+    subscription_expires: 'Subscription expires',
+    playground: {
+      title: 'Prompt Playground',
+      prompt: 'Prompt',
+      points: 'Credits to consume',
+      run: 'Run',
+      reply: '{{points}} credits consumed this time',
+    },
+    concurrency: {
+      title: 'Concurrent deduction stress test',
+      count: 'Concurrent requests',
+      run: 'Start stress test',
+      result: '{{success}} succeeded, {{failed}} rejected for insufficient balance',
+    },
+  },
+  playground: {
+    mock_reply: 'Mock reply: request processed, {{points}} credits consumed.',
   },
 } as const

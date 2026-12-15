@@ -24,6 +24,9 @@ export function SiteHeader() {
             <span className="text-sm text-muted-foreground">
               {session.user.name || session.user.email}
             </span>
+            <Link to="/wallet" className="text-sm text-muted-foreground hover:underline">
+              {t('nav.wallet')}
+            </Link>
             <Button variant="outline" size="sm" onClick={handleSignOut}>
               {t('nav.logout')}
             </Button>

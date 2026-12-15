@@ -11,6 +11,7 @@ export const zhCN = {
   nav: {
     login: '登录',
     logout: '退出登录',
+    wallet: '钱包',
   },
   catalog: {
     title: '算力商城',
@@ -60,5 +61,26 @@ export const zhCN = {
     title: '支付结果',
     missing_order: '缺少订单号，无法查询支付结果',
     back: '返回商城',
+  },
+  wallet: {
+    title: '我的钱包',
+    balance: '算力积分余额',
+    subscription_expires: '会员到期时间',
+    playground: {
+      title: 'Prompt Playground 测试台',
+      prompt: '提示词',
+      points: '消耗算力点',
+      run: '运行',
+      reply: '本次消耗 {{points}} 点',
+    },
+    concurrency: {
+      title: '并发扣减压测',
+      count: '并发请求数',
+      run: '开始并发测试',
+      result: '成功 {{success}} 次，余额不足 {{failed}} 次',
+    },
+  },
+  playground: {
+    mock_reply: '模拟回复：已处理你的请求，本次消耗 {{points}} 点算力。',
   },
 } as const
