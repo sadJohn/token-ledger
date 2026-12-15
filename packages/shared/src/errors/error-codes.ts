@@ -20,6 +20,13 @@ export const ErrorCode = {
   PaymentAppIdMismatch: 'PAYMENT_APP_ID_MISMATCH',
   PaymentSignInvalid: 'PAYMENT_SIGN_INVALID',
   PaymentStatusNotPayable: 'PAYMENT_STATUS_NOT_PAYABLE',
+  RefundNotFound: 'REFUND_NOT_FOUND',
+  RefundAmountInvalid: 'REFUND_AMOUNT_INVALID',
+  RefundExceedsRefundable: 'REFUND_EXCEEDS_REFUNDABLE',
+  RefundStatusInvalid: 'REFUND_STATUS_INVALID',
+  RefundChannelFailed: 'REFUND_CHANNEL_FAILED',
+  ReconcileBillInvalid: 'RECONCILE_BILL_INVALID',
+  ReconcileRunNotFound: 'RECONCILE_RUN_NOT_FOUND',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]

@@ -20,6 +20,13 @@ export const MessageKey = {
   PaymentAppIdMismatch: 'payment.error.app_id_mismatch',
   PaymentSignInvalid: 'payment.error.sign_invalid',
   PaymentStatusNotPayable: 'payment.error.status_not_payable',
+  RefundNotFound: 'refund.error.not_found',
+  RefundAmountInvalid: 'refund.error.amount_invalid',
+  RefundExceedsRefundable: 'refund.error.exceeds_refundable',
+  RefundStatusInvalid: 'refund.error.status_invalid',
+  RefundChannelFailed: 'refund.error.channel_failed',
+  ReconcileBillInvalid: 'reconcile.error.bill_invalid',
+  ReconcileRunNotFound: 'reconcile.error.run_not_found',
 } as const
 
 export type MessageKey = (typeof MessageKey)[keyof typeof MessageKey]
