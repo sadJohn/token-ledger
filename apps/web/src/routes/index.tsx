@@ -6,8 +6,8 @@ import { toast } from 'sonner'
 import { ProductGrid } from '@/features/catalog/product-grid'
 import { useProducts } from '@/features/catalog/query'
 import { CashierDialog } from '@/features/checkout/cashier-dialog'
-import { createOrder } from '@/features/orders/api'
-import { createPagePay } from '@/features/payments/api'
+import { postOrdersApi } from '@/features/orders/api'
+import { postPagePayApi } from '@/features/payments/api'
 import { authClient } from '@/lib/auth-client'
 import { navigateSafely } from '@/lib/safe-redirect'
 
@@ -47,8 +47,8 @@ function HomePage() {
 
     setBuying(true)
     try {
-      const order = await createOrder({ productId: product.id })
-      const { payUrl } = await createPagePay(order.orderNo)
+      const order = await postOrdersApi({ productId: product.id })
+      const { payUrl } = await postPagePayApi(order.orderNo)
       window.open(payUrl, '_blank', 'noopener')
       setCheckout({ order, payUrl })
     } catch (cause) {

@@ -4,7 +4,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
-import { getOrder, orderQueryKey } from '@/features/orders/api'
+import { getOrderApi, orderQueryKey } from '@/features/orders/api'
 import { orderStatusMessageKey } from '@/features/orders/order-status'
 
 export const Route = createFileRoute('/checkout/result')({
@@ -23,7 +23,7 @@ function CheckoutResultPage() {
     isPending,
   } = useQuery({
     queryKey: orderQueryKey(outTradeNo ?? ''),
-    queryFn: () => getOrder(outTradeNo ?? ''),
+    queryFn: () => getOrderApi(outTradeNo ?? ''),
     enabled: Boolean(outTradeNo),
   })
 
