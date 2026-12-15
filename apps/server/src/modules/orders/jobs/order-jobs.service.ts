@@ -34,13 +34,16 @@ export class OrderJobsService {
           },
         ),
       ),
+      // 关单要调两到三次支付宝接口，渠道抖动（沙箱实测出现过 504）只跑一次会让订单永久停在 PENDING；
+      // closeExpiredOrder 自身幂等，重试安全。
       this.queue.add(
         ORDER_JOB.Close,
         { orderNo },
         {
           delay: CLOSE_DELAY_MS,
           jobId: `close-${orderNo}`,
-          attempts: 1,
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 10_000 },
         },
       ),
     ])
