@@ -1,0 +1,632 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "82ea2c94-ed47-44e7-9f49-25044f75c74f",
+  "prevIds": [
+    "fca89ab3-8f7a-4ddd-901f-d08275d88792"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "reconciliation_status"
+      ],
+      "writes": [
+        "s|enum|public.reconciliation_status",
+        "n|enum|public.reconciliation_status",
+        "e|enum|public.reconciliation_status",
+        "n|type|public.reconciliation_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "user_role"
+      ],
+      "writes": [
+        "s|enum|public.user_role",
+        "n|enum|public.user_role",
+        "e|enum|public.user_role",
+        "n|type|public.user_role"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "reconciliation_discrepancies"
+      ],
+      "writes": [
+        "s|tbl|public.reconciliation_discrepancies",
+        "n|tbl|public.reconciliation_discrepancies",
+        "e|tbl|public.reconciliation_discrepancies",
+        "n|rel|public.reconciliation_discrepancies",
+        "n|type|public.reconciliation_discrepancies",
+        "n|rel|public.reconciliation_discrepancies_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "reconciliation_runs"
+      ],
+      "writes": [
+        "s|tbl|public.reconciliation_runs",
+        "n|tbl|public.reconciliation_runs",
+        "e|tbl|public.reconciliation_runs",
+        "n|rel|public.reconciliation_runs",
+        "n|type|public.reconciliation_runs",
+        "n|rel|public.reconciliation_runs_pkey",
+        "n|rel|public.reconciliation_runs_bill_date_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.reconciliation_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "refund_records",
+        "idempotency_key"
+      ],
+      "writes": [
+        "s|col|public.refund_records.idempotency_key",
+        "n|col|public.refund_records.idempotency_key",
+        "e|col|public.refund_records.idempotency_key"
+      ],
+      "reads": [
+        "n|tbl|public.refund_records",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "role"
+      ],
+      "writes": [
+        "s|col|public.users.role",
+        "n|col|public.users.role",
+        "e|col|public.users.role"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|enum|public.user_role"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "reconciliation_discrepancies",
+        "reconciliation_discrepancies_run_type_idx"
+      ],
+      "writes": [
+        "s|idx|public.reconciliation_discrepancies_run_type_idx",
+        "n|idx|public.reconciliation_discrepancies_run_type_idx",
+        "e|idx|public.reconciliation_discrepancies_run_type_idx",
+        "n|rel|public.reconciliation_discrepancies_run_type_idx"
+      ],
+      "reads": [
+        "n|tbl|public.reconciliation_discrepancies",
+        "n|sch|public",
+        "n|col|public.reconciliation_discrepancies.run_id",
+        "n|col|public.reconciliation_discrepancies.type"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "refund_records",
+        "refund_records_idem_uq"
+      ],
+      "writes": [
+        "s|idx|public.refund_records_idem_uq",
+        "n|idx|public.refund_records_idem_uq",
+        "e|idx|public.refund_records_idem_uq",
+        "n|rel|public.refund_records_idem_uq"
+      ],
+      "reads": [
+        "n|tbl|public.refund_records",
+        "n|sch|public",
+        "n|col|public.refund_records.idempotency_key"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "reconciliation_discrepancies"
+      ],
+      "writes": [
+        "s|fk|public.reconciliation_discrepancies.reconciliation_discrepancies_run_id_reconciliation_runs_id_fkey",
+        "n|fk|public.reconciliation_discrepancies.reconciliation_discrepancies_run_id_reconciliation_runs_id_fkey",
+        "e|fk|public.reconciliation_discrepancies.reconciliation_discrepancies_run_id_reconciliation_runs_id_fkey",
+        "n|con|public.reconciliation_discrepancies.reconciliation_discrepancies_run_id_reconciliation_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.reconciliation_discrepancies",
+        "n|sch|public",
+        "n|tbl|public.reconciliation_runs",
+        "n|sch|public",
+        "n|col|public.reconciliation_discrepancies.run_id",
+        "n|col|public.reconciliation_runs.id",
+        "e|uniqueness|public.reconciliation_runs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "reconciliation_discrepancies",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "reconciliation_runs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "reconciliation_status",
+        "values": [
+          "RUNNING",
+          "SUCCEEDED",
+          "FAILED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "user_role",
+        "values": [
+          "USER",
+          "ADMIN"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_discrepancies",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_discrepancies",
+        "name": "run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_discrepancies",
+        "name": "type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_discrepancies",
+        "name": "order_no",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_discrepancies",
+        "name": "local_amount_cents",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_discrepancies",
+        "name": "channel_amount_cents",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_discrepancies",
+        "name": "trade_no",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_discrepancies",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_runs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_runs",
+        "name": "bill_date",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_runs",
+        "name": "status",
+        "type": "reconciliation_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'RUNNING'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_runs",
+        "name": "bill_entry_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_runs",
+        "name": "local_record_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_runs",
+        "name": "discrepancy_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_runs",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_runs",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_records",
+        "name": "idempotency_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "role",
+        "type": "user_role",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'USER'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_discrepancies",
+        "name": "reconciliation_discrepancies_run_type_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "run_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_records",
+        "name": "refund_records_idem_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "idempotency_key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_discrepancies",
+        "name": "reconciliation_discrepancies_run_id_reconciliation_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "run_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "reconciliation_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_discrepancies",
+        "name": "reconciliation_discrepancies_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_runs",
+        "name": "reconciliation_runs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reconciliation_runs",
+        "name": "reconciliation_runs_bill_date_key",
+        "nameExplicit": false,
+        "columns": [
+          "bill_date"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

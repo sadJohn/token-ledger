@@ -1,4 +1,5 @@
 import { boolean, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { userRoleEnum } from './enums.js'
 
 /**
  * 用户表 users：按 Better Auth 约定定义字段，主键为其自身生成的字符串 ID。
@@ -15,6 +16,8 @@ export const users = pgTable('users', {
   emailVerified: boolean('email_verified').notNull().default(false),
   // 头像地址，可为空
   image: text('image'),
+  // 用户角色：USER 普通用户，ADMIN 管理员（管理后台退款与对账）
+  role: userRoleEnum('role').notNull().default('USER'),
   // 创建时间（UTC）
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   // 更新时间（UTC），应用层写入时自动刷新

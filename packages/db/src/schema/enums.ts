@@ -22,6 +22,16 @@ export const paymentStatusEnum = pgEnum('payment_status', ['INIT', 'SUCCESS', 'F
 // 退款状态：处理中 / 退款成功 / 退款失败
 export const refundStatusEnum = pgEnum('refund_status', ['PROCESSING', 'SUCCESS', 'FAILED'])
 
+// 用户角色：USER 普通用户，ADMIN 管理员（管理后台退款与对账）
+export const userRoleEnum = pgEnum('user_role', ['USER', 'ADMIN'])
+
+// 对账批次状态：执行中 / 对账成功 / 对账失败
+export const reconciliationStatusEnum = pgEnum('reconciliation_status', [
+  'RUNNING',
+  'SUCCEEDED',
+  'FAILED',
+])
+
 // 钱包变动类型：充值入账 / 算力消耗 / 退款扣回 / 人工调账
 export const walletTransactionTypeEnum = pgEnum('wallet_transaction_type', [
   'RECHARGE',
