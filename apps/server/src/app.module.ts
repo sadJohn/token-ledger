@@ -17,6 +17,7 @@ import { PlaygroundModule } from './modules/playground/playground.module.js'
 import { ProductsModule } from './modules/products/products.module.js'
 import { RealtimeModule } from './modules/realtime/realtime.module.js'
 import { RedisModule } from './modules/redis/redis.module.js'
+import { RefundsModule } from './modules/refunds/refunds.module.js'
 import { WalletModule } from './modules/wallet/wallet.module.js'
 
 @Module({
@@ -30,6 +31,7 @@ import { WalletModule } from './modules/wallet/wallet.module.js'
     PaymentsModule,
     OrderJobsWorkerModule,
     RealtimeModule,
+    RefundsModule,
     WalletModule,
     PlaygroundModule,
   ],

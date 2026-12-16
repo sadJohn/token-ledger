@@ -32,6 +32,22 @@ export interface TradeCloseResult {
   subCode?: string
 }
 
+/** 渠道退款结果：code === '10000' 视为退款受理成功。 */
+export interface TradeRefundResult {
+  code: string
+  msg: string
+  subCode?: string
+  tradeNo?: string
+}
+
+/** 退款查询结果：refundStatus === 'REFUND_SUCCESS' 视为渠道实际已退款。 */
+export interface RefundQueryResult {
+  code: string
+  msg: string
+  subCode?: string
+  refundStatus?: string
+}
+
 /**
  * 环境变量里的密钥以单行字符串保存，换行写作字面量 \n；
  * SDK 需要真实换行的 PEM，这里统一还原（已是真实换行时保持原样）。
@@ -114,6 +130,59 @@ export class AlipayService {
     )
 
     return { code: result.code, msg: result.msg, subCode: result.subCode }
+  }
+
+  /**
+   * 渠道退款：out_request_no 用 refundNo 做幂等，refund_amount 必须经 centsToYuan 转两位小数元。
+   * 调用方负责把非 10000 或抛错转成「查询判定」，不在此处吞异常。
+   */
+  async refundTrade(input: {
+    orderNo: string
+    refundNo: string
+    refundAmountCents: number
+  }): Promise<TradeRefundResult> {
+    const result = await this.sdk.exec(
+      'alipay.trade.refund',
+      {
+        bizContent: {
+          out_trade_no: input.orderNo,
+          out_request_no: input.refundNo,
+          refund_amount: centsToYuan(input.refundAmountCents),
+        },
+      },
+      { validateSign: true },
+    )
+
+    return {
+      code: result.code,
+      msg: result.msg,
+      subCode: result.subCode,
+      tradeNo: result.tradeNo,
+    }
+  }
+
+  /**
+   * 退款查询：渠道退款抛错/超时时用它确认实际退款结果，
+   * refundStatus === 'REFUND_SUCCESS' 视为渠道已退款，避免「扣了积分但钱没退」。
+   */
+  async queryRefund(input: { orderNo: string; refundNo: string }): Promise<RefundQueryResult> {
+    const result = await this.sdk.exec(
+      'alipay.trade.fastpay.refund.query',
+      {
+        bizContent: {
+          out_trade_no: input.orderNo,
+          out_request_no: input.refundNo,
+        },
+      },
+      { validateSign: true },
+    )
+
+    return {
+      code: result.code,
+      msg: result.msg,
+      subCode: result.subCode,
+      refundStatus: result.refundStatus,
+    }
   }
 
   /** 回调验签：使用原始（未 URL decode）表单值，对应 SDK 的 V2 语义。 */

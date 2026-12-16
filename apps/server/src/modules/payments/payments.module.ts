@@ -33,7 +33,7 @@ import { PaymentsService } from './payments.service.js'
       }),
     },
   ],
-  // JobsModule 的订单任务处理器需要调用主动查单与超时关单
-  exports: [PaymentsService],
+  // JobsModule 的订单任务处理器需要调用主动查单与超时关单；RefundsModule 复用 AlipayService 发起渠道退款
+  exports: [PaymentsService, AlipayService],
 })
 export class PaymentsModule {}
