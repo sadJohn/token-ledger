@@ -1,12 +1,14 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { canAccessAdmin } from '@/features/admin/admin-guard'
 import { authClient } from '@/lib/auth-client'
 
 export function SiteHeader() {
   const { t } = useTranslation()
   const router = useRouter()
   const { data: session } = authClient.useSession()
+  const isAdmin = canAccessAdmin((session?.user ?? null) as { role?: string } | null)
 
   async function handleSignOut(): Promise<void> {
     await authClient.signOut()
@@ -24,6 +26,11 @@ export function SiteHeader() {
             <span className="text-sm text-muted-foreground">
               {session.user.name || session.user.email}
             </span>
+            {isAdmin && (
+              <Link to="/admin/orders" className="text-sm text-muted-foreground hover:underline">
+                {t('nav.admin')}
+              </Link>
+            )}
             <Link to="/wallet" className="text-sm text-muted-foreground hover:underline">
               {t('nav.wallet')}
             </Link>
