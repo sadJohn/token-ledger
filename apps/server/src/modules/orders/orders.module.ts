@@ -13,6 +13,7 @@ import { OrdersService } from './orders.service.js'
   controllers: [OrdersController],
   // SessionGuard 依赖全局 AuthModule 提供的 AuthService
   providers: [OrdersRepository, OrdersService, OrderJobsService, SessionGuard],
-  exports: [OrdersService],
+  // RefundsModule 的管理端订单接口复用 listForAdmin
+  exports: [OrdersService, OrdersRepository],
 })
 export class OrdersModule {}

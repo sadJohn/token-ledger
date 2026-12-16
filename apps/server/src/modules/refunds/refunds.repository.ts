@@ -6,14 +6,18 @@ import {
   calcRollbackDays,
   ErrorCode,
   MessageKey,
+  type Paginated,
   type ProductType,
+  paginate,
   type RefundableQuote,
+  type RefundListQuery,
   type RefundResult,
   type RefundStatus,
+  toOffsetPagination,
 } from '@repo/shared'
 import Big from 'big.js'
 import dayjs from 'dayjs'
-import { and, eq } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import { uuidv7 } from 'uuidv7'
 import { BusinessException } from '../../common/exceptions/business.exception.js'
 
@@ -93,6 +97,16 @@ export type BeginRefundOutcome = {
 
 export interface FinishRefundInput {
   refundNo: string
+}
+
+/** 管理端退款单列表项：时间字段统一转 ISO 字符串供前端直接渲染。 */
+export interface RefundListItem {
+  refundNo: string
+  orderNo: string
+  refundAmountCents: number
+  status: RefundStatus
+  reason: string | null
+  createdAt: string
 }
 
 /** 累计成功退款金额（分），用 big.js 求和避免金额浮点累加误差。 */
@@ -528,5 +542,45 @@ export class RefundsRepository {
         ? wallet.subscriptionExpiresAt.toISOString()
         : null,
     }
+  }
+
+  /** 管理端退款单分页查询：按创建时间倒序，orderNo 为精确匹配过滤条件。 */
+  async listRefunds(query: RefundListQuery): Promise<Paginated<RefundListItem>> {
+    const { limit, offset } = toOffsetPagination(query)
+    const where = query.orderNo ? eq(refundRecords.orderNo, query.orderNo) : undefined
+
+    const [countRow] = await db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(refundRecords)
+      .where(where)
+    const total = Number(countRow?.total ?? 0)
+
+    const rows = await db
+      .select({
+        refundNo: refundRecords.refundNo,
+        orderNo: refundRecords.orderNo,
+        refundAmountCents: refundRecords.refundAmountCents,
+        status: refundRecords.status,
+        reason: refundRecords.reason,
+        createdAt: refundRecords.createdAt,
+      })
+      .from(refundRecords)
+      .where(where)
+      .orderBy(desc(refundRecords.createdAt))
+      .limit(limit)
+      .offset(offset)
+
+    return paginate(
+      rows.map((row) => ({
+        refundNo: row.refundNo,
+        orderNo: row.orderNo,
+        refundAmountCents: row.refundAmountCents,
+        status: row.status as RefundStatus,
+        reason: row.reason,
+        createdAt: row.createdAt.toISOString(),
+      })),
+      total,
+      query,
+    )
   }
 }

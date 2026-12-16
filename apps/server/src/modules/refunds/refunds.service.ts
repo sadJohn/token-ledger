@@ -2,7 +2,9 @@ import { HttpStatus, Injectable } from '@nestjs/common'
 import {
   ErrorCode,
   MessageKey,
+  type Paginated,
   type RefundableQuote,
+  type RefundListQuery,
   type RefundRequest,
   type RefundResult,
 } from '@repo/shared'
@@ -10,6 +12,7 @@ import { BusinessException } from '../../common/exceptions/business.exception.js
 import { OrderNoService } from '../order-no/order-no.service.js'
 import { AlipayService } from '../payments/alipay.service.js'
 import { RedisLockService } from '../redis/redis-lock.service.js'
+import type { RefundListItem } from './refunds.repository.js'
 import { RefundsRepository } from './refunds.repository.js'
 
 @Injectable()
@@ -24,6 +27,11 @@ export class RefundsService {
   /** 可退额度预览：委托仓储读取订单/商品/钱包与已退金额后按比例换算。 */
   async quote(orderNo: string): Promise<RefundableQuote> {
     return this.refundsRepository.quote(orderNo)
+  }
+
+  /** 管理端退款单分页列表。 */
+  async list(query: RefundListQuery): Promise<Paginated<RefundListItem>> {
+    return this.refundsRepository.listRefunds(query)
   }
 
   /**
@@ -41,7 +49,7 @@ export class RefundsService {
     const refundNo = await this.orderNoService.next('RF')
 
     // 同一订单的退款串行化，避免并发读到过期的可退额度；抢不到锁即拒绝
-    const lockKey = 'lock:refund:' + input.orderNo
+    const lockKey = `lock:refund:${input.orderNo}`
     const token = await this.redisLockService.acquireWithRetry(lockKey, {
       ttlMs: 10_000,
       attempts: 1,

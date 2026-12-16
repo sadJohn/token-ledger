@@ -1,5 +1,14 @@
 import { randomUUID } from 'node:crypto'
-import { db, orders, paymentRecords, products, users, wallets, walletTransactions } from '@repo/db'
+import {
+  db,
+  orders,
+  paymentRecords,
+  products,
+  refundRecords,
+  users,
+  wallets,
+  walletTransactions,
+} from '@repo/db'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { uuidv7 } from 'uuidv7'
 
@@ -69,8 +78,16 @@ export async function createInitPayment(orderNo: string, amountCents: number): P
 }
 
 /** 直接给钱包播种余额，并写入等额的 RECHARGE 账本，保证余额不变量从一开始就成立。 */
-export async function seedWalletBalance(userId: string, points: number): Promise<void> {
-  await db.insert(wallets).values({ userId, balance: points })
+export async function seedWalletBalance(
+  userId: string,
+  points: number,
+  options: { subscriptionExpiresAt?: Date } = {},
+): Promise<void> {
+  await db.insert(wallets).values({
+    userId,
+    balance: points,
+    subscriptionExpiresAt: options.subscriptionExpiresAt ?? null,
+  })
   await db.insert(walletTransactions).values({
     id: uuidv7(),
     userId,
@@ -88,7 +105,7 @@ export interface CleanupScope {
   orderNos?: string[]
 }
 
-/** 按外键依赖反序清理：账本 → 支付流水 → 订单 → 钱包 → 商品 → 用户。 */
+/** 按外键依赖反序清理：账本 → 退款单 → 支付流水 → 订单 → 钱包 → 商品 → 用户。 */
 export async function cleanup(scope: CleanupScope): Promise<void> {
   const orderNos = scope.orderNos ?? []
 
@@ -96,6 +113,7 @@ export async function cleanup(scope: CleanupScope): Promise<void> {
     await db.delete(walletTransactions).where(eq(walletTransactions.userId, scope.userId))
   }
   if (orderNos.length > 0) {
+    await db.delete(refundRecords).where(inArray(refundRecords.orderNo, orderNos))
     await db.delete(paymentRecords).where(inArray(paymentRecords.orderNo, orderNos))
     await db.delete(orders).where(inArray(orders.orderNo, orderNos))
   }
@@ -150,4 +168,23 @@ export async function readPaymentRecord(orderNo: string): Promise<PaymentRecordR
     .where(eq(paymentRecords.orderNo, orderNo))
     .limit(1)
   return rows[0] ?? null
+}
+
+/** 读取钱包订阅到期时间，用于校验订阅退款回退天数。 */
+export async function readSubscriptionExpiresAt(userId: string): Promise<Date | null> {
+  const rows = await db
+    .select({ subscriptionExpiresAt: wallets.subscriptionExpiresAt })
+    .from(wallets)
+    .where(eq(wallets.userId, userId))
+    .limit(1)
+  return rows[0]?.subscriptionExpiresAt ?? null
+}
+
+/** 统计某订单的退款单数量，用于校验幂等只落一条。 */
+export async function countRefundRecords(orderNo: string): Promise<number> {
+  const [row] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(refundRecords)
+    .where(eq(refundRecords.orderNo, orderNo))
+  return Number(row?.total ?? 0)
 }
