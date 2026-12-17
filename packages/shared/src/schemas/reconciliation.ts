@@ -33,6 +33,8 @@ export type ReconciliationQuery = z.infer<typeof reconciliationQuerySchema>
 export const reconciliationRunRequestSchema = z.object({
   billDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   source: z.enum(['MOCK']),
+  /** 仅 MOCK 来源生效：随机制造差异数据，便于联调对账报表 */
+  randomize: z.boolean().optional(),
 })
 export type ReconciliationRunRequest = z.infer<typeof reconciliationRunRequestSchema>
 

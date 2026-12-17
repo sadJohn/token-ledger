@@ -152,6 +152,7 @@ export const zhCN = {
       bill_date: '账单日期',
       run: '触发对账',
       run_success: '对账完成',
+      randomize: '随机生成差异',
       bill_entry_count: '账单条数',
       local_record_count: '本地条数',
       discrepancy_count: '差异数',

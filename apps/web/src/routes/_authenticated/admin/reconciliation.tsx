@@ -47,6 +47,7 @@ function AdminReconciliationPage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [billDate, setBillDate] = useState(defaultBillDate)
+  const [randomize, setRandomize] = useState(false)
   const [appliedBillDate, setAppliedBillDate] = useState(defaultBillDate)
   const [type, setType] = useState<ReconciliationDiscrepancyType | ''>('')
   const [page, setPage] = useState(1)
@@ -88,7 +89,7 @@ function AdminReconciliationPage() {
 
   function handleRun(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault()
-    runMutation.mutate({ billDate, source: 'MOCK' })
+    runMutation.mutate({ billDate, source: 'MOCK', randomize })
   }
 
   return (
@@ -106,6 +107,16 @@ function AdminReconciliationPage() {
             onChange={(event) => setBillDate(event.target.value)}
           />
         </div>
+        <label className="flex h-9 items-center gap-2 text-sm">
+          <input
+            id="admin-reconcile-randomize"
+            type="checkbox"
+            className="h-4 w-4 accent-primary"
+            checked={randomize}
+            onChange={(event) => setRandomize(event.target.checked)}
+          />
+          {t('admin.reconcile.randomize')}
+        </label>
         <Button type="submit" disabled={runMutation.isPending || !billDate}>
           {runMutation.isPending ? (
             <LoaderCircleIcon className="animate-spin" aria-label={t('common.loading')} />

@@ -142,7 +142,7 @@ export class ReconciliationService {
         tradeStatus: 'TRADE_SUCCESS',
         paidAt: null,
       }))
-      const bill = parseAlipayBillCsv(buildMockBillCsv({ entries }))
+      const bill = parseAlipayBillCsv(buildMockBillCsv({ entries, randomize: input.randomize }))
       const discrepancies = compareBillWithLocal({ bill, local })
 
       await this.repository.completeRun({

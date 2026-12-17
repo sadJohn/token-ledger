@@ -152,6 +152,7 @@ export const enUS = {
       bill_date: 'Bill date',
       run: 'Run reconciliation',
       run_success: 'Reconciliation completed',
+      randomize: 'Randomize discrepancies',
       bill_entry_count: 'Bill entries',
       local_record_count: 'Local records',
       discrepancy_count: 'Discrepancies',

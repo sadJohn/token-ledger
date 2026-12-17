@@ -60,6 +60,27 @@ describe('bill-parser', () => {
     expect(csv).toContain('9.90')
   })
 
+  it('randomize 开启时随机制造三类差异，可注入 rng 复现', () => {
+    const csv = buildMockBillCsv({ entries, randomize: true, rng: () => 0 })
+    const parsed = parseAlipayBillCsv(csv)
+
+    // 删除首行（渠道无单）、改写次行金额（金额不一致）、追加本地不存在的行（本地漏单）
+    expect(parsed).toHaveLength(2)
+    expect(parsed.map((entry) => entry.outTradeNo)).not.toContain('TL20261215000001')
+    expect(parsed[0]?.outTradeNo).toBe('TL20261215000002')
+    expect(parsed[0]?.totalAmountYuan).not.toBe('30.00')
+    expect(parsed[1]?.outTradeNo).toMatch(/^MOCK-EXTRA-/)
+  })
+
+  it('randomize 在本地无流水时仍追加模拟账单行', () => {
+    const parsed = parseAlipayBillCsv(
+      buildMockBillCsv({ entries: [], randomize: true, rng: () => 0 }),
+    )
+
+    expect(parsed).toHaveLength(1)
+    expect(parsed[0]?.outTradeNo).toMatch(/^MOCK-EXTRA-/)
+  })
+
   it('解析到金额非两位小数的非法行时抛 ReconcileBillInvalid（422，带行号）', () => {
     const csv = [
       'out_trade_no,trade_no,total_amount,trade_status,paid_at',

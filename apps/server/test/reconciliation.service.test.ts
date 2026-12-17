@@ -141,6 +141,29 @@ describe('ReconciliationService.run', () => {
     })
   })
 
+  it('randomize 开启时 MOCK 来源会产生三类差异', async () => {
+    const local = [
+      localSnapshot(),
+      localSnapshot({
+        orderNo: 'TL20261215000002',
+        outTradeNo: 'PAY20261215000002',
+        tradeNo: '2026121522001400002',
+        amountCents: 3000,
+      }),
+    ]
+    const fakes = makeFakes(local)
+    const service = new ReconciliationService(fakes.repository)
+
+    const result = await service.run({ billDate: '2026-12-15', source: 'MOCK', randomize: true })
+
+    expect(result.byType.LOCAL_MISSING).toBeGreaterThanOrEqual(1)
+    expect(result.byType.CHANNEL_MISSING).toBeGreaterThanOrEqual(1)
+    expect(result.byType.AMOUNT_MISMATCH).toBeGreaterThanOrEqual(1)
+    expect(result.discrepancyCount).toBe(
+      result.byType.LOCAL_MISSING + result.byType.CHANNEL_MISSING + result.byType.AMOUNT_MISMATCH,
+    )
+  })
+
   it('执行异常时把批次置为 FAILED 并原样抛出', async () => {
     const fakes = makeFakes()
     const boom = new Error('查询支付流水失败')
