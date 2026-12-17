@@ -17,6 +17,8 @@ export const enUS = {
     logout: 'Sign out',
     wallet: 'Wallet',
     admin: 'Admin',
+    theme_to_light: 'Switch to light mode',
+    theme_to_dark: 'Switch to dark mode',
   },
   catalog: {
     title: 'Credits Store',

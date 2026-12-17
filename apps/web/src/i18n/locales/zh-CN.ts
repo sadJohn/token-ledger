@@ -17,6 +17,8 @@ export const zhCN = {
     logout: '退出登录',
     wallet: '钱包',
     admin: '管理后台',
+    theme_to_light: '切换到浅色模式',
+    theme_to_dark: '切换到深色模式',
   },
   catalog: {
     title: '算力商城',
