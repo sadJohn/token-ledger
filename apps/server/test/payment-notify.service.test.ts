@@ -7,9 +7,9 @@ import { PaymentNotifyService } from '../src/modules/payments/payment-notify.ser
 import type { PaymentsService } from '../src/modules/payments/payments.service.js'
 
 const RAW_BODY =
-  'out_trade_no=TL1&total_amount=10.00&trade_status=TRADE_SUCCESS&app_id=app-1&trade_no=t1'
+  'out_trade_no=OUT1&total_amount=10.00&trade_status=TRADE_SUCCESS&app_id=app-1&trade_no=t1'
 const DECODED = {
-  out_trade_no: 'TL1',
+  out_trade_no: 'OUT1',
   total_amount: '10.00',
   trade_status: 'TRADE_SUCCESS',
   app_id: 'app-1',
@@ -28,10 +28,16 @@ function fakeAlipay() {
 }
 
 function fakePayments() {
+  const resolveOrderNoByOutTradeNo = vi.fn(async () => 'TL1' as string | null)
   const confirmPaid = vi.fn(async () => ({ credited: true }))
   const recordLatePayment = vi.fn(async () => undefined)
   return {
-    payments: { confirmPaid, recordLatePayment } as unknown as PaymentsService,
+    payments: {
+      resolveOrderNoByOutTradeNo,
+      confirmPaid,
+      recordLatePayment,
+    } as unknown as PaymentsService,
+    resolveOrderNoByOutTradeNo,
     confirmPaid,
     recordLatePayment,
   }
@@ -39,11 +45,12 @@ function fakePayments() {
 
 function makeService() {
   const { alipay, verifyNotifySign } = fakeAlipay()
-  const { payments, confirmPaid, recordLatePayment } = fakePayments()
+  const { payments, resolveOrderNoByOutTradeNo, confirmPaid, recordLatePayment } = fakePayments()
   const service = new PaymentNotifyService(fakeConfig(), alipay, payments)
   return {
     service,
     verifyNotifySign,
+    resolveOrderNoByOutTradeNo,
     confirmPaid,
     recordLatePayment,
   }
@@ -51,12 +58,13 @@ function makeService() {
 
 describe('PaymentNotifyService.handle', () => {
   it('验签失败时返回 false，不入账', async () => {
-    const { service, verifyNotifySign, confirmPaid } = makeService()
+    const { service, verifyNotifySign, resolveOrderNoByOutTradeNo, confirmPaid } = makeService()
     verifyNotifySign.mockReturnValueOnce(false)
 
     await expect(service.handle(RAW_BODY, DECODED)).resolves.toBe(false)
 
     expect(verifyNotifySign).toHaveBeenCalledWith(DECODED)
+    expect(resolveOrderNoByOutTradeNo).not.toHaveBeenCalled()
     expect(confirmPaid).not.toHaveBeenCalled()
   })
 
@@ -69,33 +77,47 @@ describe('PaymentNotifyService.handle', () => {
   })
 
   it('非成功状态确认收到但不处理', async () => {
-    const { service, confirmPaid } = makeService()
+    const { service, resolveOrderNoByOutTradeNo, confirmPaid } = makeService()
 
     await expect(
       service.handle(RAW_BODY, { ...DECODED, trade_status: 'WAIT_BUYER_PAY' }),
     ).resolves.toBe(true)
 
+    expect(resolveOrderNoByOutTradeNo).not.toHaveBeenCalled()
     expect(confirmPaid).not.toHaveBeenCalled()
   })
 
   it('缺少 out_trade_no 时返回 false', async () => {
-    const { service, confirmPaid } = makeService()
+    const { service, resolveOrderNoByOutTradeNo, confirmPaid } = makeService()
 
     await expect(service.handle(RAW_BODY, { ...DECODED, out_trade_no: '' })).resolves.toBe(false)
 
+    expect(resolveOrderNoByOutTradeNo).not.toHaveBeenCalled()
     expect(confirmPaid).not.toHaveBeenCalled()
   })
 
-  it('正常成功时入账', async () => {
-    const { service, confirmPaid, recordLatePayment } = makeService()
+  it('out_trade_no 未匹配到支付流水时返回 false，不入账', async () => {
+    const { service, resolveOrderNoByOutTradeNo, confirmPaid } = makeService()
+    resolveOrderNoByOutTradeNo.mockResolvedValueOnce(null)
+
+    await expect(service.handle(RAW_BODY, DECODED)).resolves.toBe(false)
+
+    expect(resolveOrderNoByOutTradeNo).toHaveBeenCalledWith('OUT1')
+    expect(confirmPaid).not.toHaveBeenCalled()
+  })
+
+  it('正常成功时通过支付流水映射订单号并入账', async () => {
+    const { service, resolveOrderNoByOutTradeNo, confirmPaid, recordLatePayment } = makeService()
 
     await expect(service.handle(RAW_BODY, DECODED)).resolves.toBe(true)
 
+    expect(resolveOrderNoByOutTradeNo).toHaveBeenCalledWith('OUT1')
     expect(confirmPaid).toHaveBeenCalledWith({
       orderNo: 'TL1',
+      outTradeNo: 'OUT1',
       tradeNo: 't1',
       totalAmountCents: 1000,
-      rawNotifyPayload: expect.objectContaining({ out_trade_no: 'TL1' }),
+      rawNotifyPayload: expect.objectContaining({ out_trade_no: 'OUT1' }),
     })
     expect(recordLatePayment).not.toHaveBeenCalled()
   })
@@ -110,9 +132,10 @@ describe('PaymentNotifyService.handle', () => {
 
     expect(recordLatePayment).toHaveBeenCalledWith({
       orderNo: 'TL1',
+      outTradeNo: 'OUT1',
       tradeNo: 't1',
       totalAmountCents: 1000,
-      rawNotifyPayload: expect.objectContaining({ out_trade_no: 'TL1' }),
+      rawNotifyPayload: expect.objectContaining({ out_trade_no: 'OUT1' }),
     })
   })
 

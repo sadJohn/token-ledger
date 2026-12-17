@@ -62,29 +62,31 @@ afterAll(async () => {
 interface PaymentScenario {
   userId: string
   orderNo: string
+  outTradeNo: string
 }
 
-/** 每个用例独立用户 / 商品 / 订单，避免并发用例之间共享行锁。 */
+/** 每个用例独立用户 / 商品 / 订单，避免并发用例之间共享行锁；outTradeNo 故意与 orderNo 不同。 */
 async function createScenario(): Promise<PaymentScenario> {
   const userId = await createUser('it-notify')
   const product = await createProduct()
   const orderNo = `TL-IT-${randomUUID()}`
+  const outTradeNo = `OUT-IT-${randomUUID()}`
   await createOrder({ userId, productId: product.id, orderNo })
-  await createInitPayment(orderNo, 1000)
+  await createInitPayment(orderNo, 1000, { outTradeNo })
 
   scope.userId = userId
   scope.productId = product.id
   scope.orderNos.push(orderNo)
 
-  return { userId, orderNo }
+  return { userId, orderNo, outTradeNo }
 }
 
 function notifyBody(
-  orderNo: string,
+  outTradeNo: string,
   overrides: Record<string, string> = {},
 ): Record<string, string> {
   return {
-    out_trade_no: orderNo,
+    out_trade_no: outTradeNo,
     total_amount: '10.00',
     trade_status: 'TRADE_SUCCESS',
     app_id: config.get('ALIPAY_APP_ID'),
@@ -99,8 +101,8 @@ function rawBodyOf(decoded: Record<string, string>): string {
 
 describe('支付宝回调入账', () => {
   it('同一订单并发 10 次回调只入账一次', async () => {
-    const { userId, orderNo } = await createScenario()
-    const decoded = notifyBody(orderNo)
+    const { userId, orderNo, outTradeNo } = await createScenario()
+    const decoded = notifyBody(outTradeNo)
     const rawBody = rawBodyOf(decoded)
 
     const results = await Promise.all(
@@ -112,13 +114,14 @@ describe('支付宝回调入账', () => {
     expect(await countLedger(userId, 'RECHARGE')).toBe(1)
     expect(await readOrderStatus(orderNo)).toBe('PAID')
     const record = await readPaymentRecord(orderNo)
+    expect(record?.outTradeNo).toBe(outTradeNo)
     expect(record?.status).toBe('SUCCESS')
     expect(record?.tradeNo).toBe(decoded.trade_no)
   })
 
   it('回调金额与订单金额不一致时账本零变化', async () => {
-    const { userId, orderNo } = await createScenario()
-    const decoded = notifyBody(orderNo, { total_amount: '9.99' })
+    const { userId, orderNo, outTradeNo } = await createScenario()
+    const decoded = notifyBody(outTradeNo, { total_amount: '9.99' })
 
     await expect(notify.handle(rawBodyOf(decoded), decoded)).resolves.toBe(false)
 
@@ -129,7 +132,7 @@ describe('支付宝回调入账', () => {
   })
 
   it('主动查单补偿与 notify 共用幂等逻辑，只入账一次', async () => {
-    const { userId, orderNo } = await createScenario()
+    const { userId, orderNo, outTradeNo } = await createScenario()
     queryTrade.mockResolvedValue({
       code: '10000',
       msg: 'Success',
@@ -139,6 +142,7 @@ describe('支付宝回调入账', () => {
     })
 
     await expect(payments.syncOrderWithChannel(orderNo)).resolves.toBe('paid')
+    expect(queryTrade).toHaveBeenCalledWith(outTradeNo)
     await expect(payments.syncOrderWithChannel(orderNo)).resolves.toBe('ignored')
 
     expect(await readWalletBalance(userId)).toBe(1000)
@@ -148,9 +152,9 @@ describe('支付宝回调入账', () => {
   })
 
   it('已关单后收到支付成功回调保持 CLOSED 且不发积分', async () => {
-    const { userId, orderNo } = await createScenario()
+    const { userId, orderNo, outTradeNo } = await createScenario()
     await repository.closePendingOrder(orderNo)
-    const decoded = notifyBody(orderNo)
+    const decoded = notifyBody(outTradeNo)
 
     // 已收到资金事实，回 success 停止渠道重试，转人工审核
     await expect(notify.handle(rawBodyOf(decoded), decoded)).resolves.toBe(true)

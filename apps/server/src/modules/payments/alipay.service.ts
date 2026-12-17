@@ -86,13 +86,13 @@ export class AlipayService {
    * 生成电脑网站支付（alipay.trade.page.pay）跳转链接。
    * 金额必须经 centsToYuan 转成两位小数元字符串，防止浮点误差导致金额不一致。
    */
-  createPagePayUrl(input: { orderNo: string; amountCents: number; subject: string }): string {
+  createPagePayUrl(input: { outTradeNo: string; amountCents: number; subject: string }): string {
     // 与官方 README 一致的三参数签名：pageExecute(method, httpMethod, bizParams)
     return this.sdk.pageExecute('alipay.trade.page.pay', 'GET', {
       returnUrl: this.returnUrl,
       notifyUrl: this.notifyUrl,
       bizContent: {
-        out_trade_no: input.orderNo,
+        out_trade_no: input.outTradeNo,
         total_amount: centsToYuan(input.amountCents),
         subject: input.subject,
         product_code: 'FAST_INSTANT_TRADE_PAY',
@@ -104,10 +104,10 @@ export class AlipayService {
    * 主动查单：用于 BullMQ 补偿与关单前二次确认。
    * 传 validateSign 让 SDK 校验渠道响应的 RSA2 签名，防止伪造响应。
    */
-  async queryTrade(orderNo: string): Promise<TradeQueryResult> {
+  async queryTrade(outTradeNo: string): Promise<TradeQueryResult> {
     const result = await this.sdk.exec(
       'alipay.trade.query',
-      { bizContent: { out_trade_no: orderNo } },
+      { bizContent: { out_trade_no: outTradeNo } },
       { validateSign: true },
     )
 
@@ -122,10 +122,10 @@ export class AlipayService {
   }
 
   /** 关闭渠道交易；调用方负责把 ACQ.TRADE_NOT_EXIST 视为已关闭。 */
-  async closeTrade(orderNo: string): Promise<TradeCloseResult> {
+  async closeTrade(outTradeNo: string): Promise<TradeCloseResult> {
     const result = await this.sdk.exec(
       'alipay.trade.close',
-      { bizContent: { out_trade_no: orderNo } },
+      { bizContent: { out_trade_no: outTradeNo } },
       { validateSign: true },
     )
 
@@ -137,7 +137,7 @@ export class AlipayService {
    * 调用方负责把非 10000 或抛错转成「查询判定」，不在此处吞异常。
    */
   async refundTrade(input: {
-    orderNo: string
+    outTradeNo: string
     refundNo: string
     refundAmountCents: number
   }): Promise<TradeRefundResult> {
@@ -145,7 +145,7 @@ export class AlipayService {
       'alipay.trade.refund',
       {
         bizContent: {
-          out_trade_no: input.orderNo,
+          out_trade_no: input.outTradeNo,
           out_request_no: input.refundNo,
           refund_amount: centsToYuan(input.refundAmountCents),
         },
@@ -165,12 +165,12 @@ export class AlipayService {
    * 退款查询：渠道退款抛错/超时时用它确认实际退款结果，
    * refundStatus === 'REFUND_SUCCESS' 视为渠道已退款，避免「扣了积分但钱没退」。
    */
-  async queryRefund(input: { orderNo: string; refundNo: string }): Promise<RefundQueryResult> {
+  async queryRefund(input: { outTradeNo: string; refundNo: string }): Promise<RefundQueryResult> {
     const result = await this.sdk.exec(
       'alipay.trade.fastpay.refund.query',
       {
         bizContent: {
-          out_trade_no: input.orderNo,
+          out_trade_no: input.outTradeNo,
           out_request_no: input.refundNo,
         },
       },

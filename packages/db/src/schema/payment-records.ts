@@ -12,7 +12,7 @@ export const paymentRecords = pgTable('payment_records', {
     .references(() => orders.orderNo),
   // 支付渠道：目前仅支付宝沙箱
   channel: paymentChannelEnum('channel').notNull(),
-  // 商户侧传给渠道的外部交易号，全局唯一
+  // 商户侧传给渠道的外部交易号，全局唯一；当前发起支付复用订单号，但读写一律经本表映射，禁止默认等于 order_no
   outTradeNo: text('out_trade_no').notNull().unique(),
   // 渠道系统内部交易流水号，支付成功前为空
   tradeNo: text('trade_no').unique(),

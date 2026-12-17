@@ -31,8 +31,8 @@ description: Enforce TokenLedger backend invariants for money, ledger, payment i
 ## 支付回调（顺序不可变）
 
 1. `checkNotifySign` 验签，失败立即拒绝。
-2. 核对 `app_id`、`out_trade_no`、`total_amount`（转分后）与本地订单完全一致。
-3. 获取 Redis 锁 `lock:payment:${out_trade_no}`（回调、主动查单、超时关单共用）。
+2. 核对 `app_id`，用 `out_trade_no` 经 `payment_records` 反查 `order_no`（禁止默认两者相等），再校验 `total_amount`（转分后）与本地订单一致。
+3. 获取 Redis 锁 `lock:payment:${orderNo}`（回调、主动查单、超时关单共用）。
 4. `db.transaction` 内 `SELECT ... FOR UPDATE` 锁定订单并校验状态机。
 5. 钱包加款并写入 `wallet_transactions`，依赖 `UNIQUE(user_id, type, ref_no)` 兜底重复入账。
 6. 事务 Commit 成功后才返回纯文本 `success`。

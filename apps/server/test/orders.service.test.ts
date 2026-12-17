@@ -26,14 +26,17 @@ function fakeRepository() {
     updatedAt: CREATED_AT,
   }))
   const findWithProductByOrderNo = vi.fn(async (): Promise<OrderWithProduct | null> => null)
+  const findWithProductByOutTradeNo = vi.fn(async (): Promise<OrderWithProduct | null> => null)
 
   return {
     repository: {
       insert,
       findWithProductByOrderNo,
+      findWithProductByOutTradeNo,
     } as unknown as OrdersRepository,
     insert,
     findWithProductByOrderNo,
+    findWithProductByOutTradeNo,
   }
 }
 
@@ -184,5 +187,62 @@ describe('OrdersService.getOwnedOrder', () => {
     expect(error).toBeInstanceOf(BusinessException)
     expect((error as BusinessException).code).toBe(ErrorCode.OrderNotFound)
     expect((error as BusinessException).getStatus()).toBe(404)
+  })
+})
+
+describe('OrdersService.getOwnedOrderDtoByOutTradeNo', () => {
+  const FOUND: OrderWithProduct = {
+    order: {
+      id: '0192f4c2-0000-7000-8000-0000000000aa',
+      orderNo: 'TL20261214000001',
+      userId: 'u1',
+      productId: PRODUCT.id,
+      amountCents: 1999,
+      status: 'PAID',
+      expiredAt: new Date('2026-12-14T00:15:00.000Z'),
+      paidAt: new Date('2026-12-14T00:01:00.000Z'),
+      createdAt: CREATED_AT,
+      updatedAt: CREATED_AT,
+    },
+    productNameKey: PRODUCT.nameKey,
+  }
+
+  it('按 out_trade_no 命中本人订单时返回订单 DTO', async () => {
+    const { repository, findWithProductByOutTradeNo } = fakeRepository()
+    findWithProductByOutTradeNo.mockResolvedValueOnce(FOUND)
+    const service = new OrdersService(
+      repository,
+      fakeProducts(PRODUCT),
+      fakeOrderNo(async () => 'TL20261214000002'),
+      fakeOrderJobs().orderJobs,
+    )
+
+    const dto = await service.getOwnedOrderDtoByOutTradeNo('u1', 'PAY-EXTERNAL-1')
+
+    expect(findWithProductByOutTradeNo).toHaveBeenCalledWith('PAY-EXTERNAL-1')
+    expect(dto.orderNo).toBe('TL20261214000001')
+    expect(dto.status).toBe('PAID')
+  })
+
+  it('未匹配到支付流水或命中他人订单时统一抛 ORDER_NOT_FOUND', async () => {
+    const { repository, findWithProductByOutTradeNo } = fakeRepository()
+    const service = new OrdersService(
+      repository,
+      fakeProducts(PRODUCT),
+      fakeOrderNo(async () => 'TL20261214000002'),
+      fakeOrderJobs().orderJobs,
+    )
+
+    await expect(service.getOwnedOrderDtoByOutTradeNo('u1', 'PAY-UNKNOWN')).rejects.toMatchObject({
+      code: ErrorCode.OrderNotFound,
+    })
+
+    findWithProductByOutTradeNo.mockResolvedValueOnce({
+      ...FOUND,
+      order: { ...FOUND.order, userId: 'u2' },
+    })
+    await expect(
+      service.getOwnedOrderDtoByOutTradeNo('u1', 'PAY-EXTERNAL-1'),
+    ).rejects.toMatchObject({ code: ErrorCode.OrderNotFound })
   })
 })

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { db, orders, products, refundRecords, users } from '@repo/db'
+import { db, orders, paymentRecords, products, refundRecords, users } from '@repo/db'
 import {
   type AdminOrderListQuery,
   type OrderStatus,
@@ -47,6 +47,19 @@ export class OrdersRepository {
       .from(orders)
       .innerJoin(products, eq(orders.productId, products.id))
       .where(eq(orders.orderNo, orderNo))
+      .limit(1)
+
+    return rows[0] ?? null
+  }
+
+  /** 按渠道商户交易号反查订单与商品名称 Key：经支付流水映射，不假设 outTradeNo === orderNo。 */
+  async findWithProductByOutTradeNo(outTradeNo: string): Promise<OrderWithProduct | null> {
+    const rows = await db
+      .select({ order: orders, productNameKey: products.nameKey })
+      .from(paymentRecords)
+      .innerJoin(orders, eq(paymentRecords.orderNo, orders.orderNo))
+      .innerJoin(products, eq(orders.productId, products.id))
+      .where(eq(paymentRecords.outTradeNo, outTradeNo))
       .limit(1)
 
     return rows[0] ?? null

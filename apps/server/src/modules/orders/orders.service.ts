@@ -74,8 +74,7 @@ export class OrdersService {
   }
 
   /** 他人订单一律按「不存在」处理，避免通过错误码泄露订单归属。 */
-  async getOwnedOrder(userId: string, orderNo: string): Promise<OrderWithProduct> {
-    const found = await this.repository.findWithProductByOrderNo(orderNo)
+  private ensureOwned(found: OrderWithProduct | null, userId: string): OrderWithProduct {
     if (!found || found.order.userId !== userId) {
       throw new BusinessException(
         ErrorCode.OrderNotFound,
@@ -86,6 +85,17 @@ export class OrdersService {
     }
 
     return found
+  }
+
+  async getOwnedOrder(userId: string, orderNo: string): Promise<OrderWithProduct> {
+    return this.ensureOwned(await this.repository.findWithProductByOrderNo(orderNo), userId)
+  }
+
+  /** 结果页回跳只带 out_trade_no，先经支付流水映射到订单，再做归属校验。 */
+  async getOwnedOrderDtoByOutTradeNo(userId: string, outTradeNo: string): Promise<OrderDto> {
+    return toOrderDto(
+      this.ensureOwned(await this.repository.findWithProductByOutTradeNo(outTradeNo), userId),
+    )
   }
 
   /** HTTP 出网形态：控制器只拿到 DTO，实体（userId、主键）不会被直接序列化出去。 */

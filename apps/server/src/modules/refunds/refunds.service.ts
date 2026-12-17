@@ -66,7 +66,7 @@ export class RefundsService {
 
     try {
       // 先在单事务内落 PROCESSING 退款单并扣积分 / 回退订阅，再调渠道
-      await this.refundsRepository.beginRefund({
+      const { outTradeNo } = await this.refundsRepository.beginRefund({
         orderNo: input.orderNo,
         refundAmountCents: input.refundAmountCents,
         reason: input.reason,
@@ -77,7 +77,7 @@ export class RefundsService {
       let channelSucceeded = false
       try {
         const result = await this.alipayService.refundTrade({
-          orderNo: input.orderNo,
+          outTradeNo,
           refundNo,
           refundAmountCents: input.refundAmountCents,
         })
@@ -86,7 +86,7 @@ export class RefundsService {
         // 渠道抛错/超时：不能直接判定失败，先查单确认渠道实际结果
         try {
           const query = await this.alipayService.queryRefund({
-            orderNo: input.orderNo,
+            outTradeNo,
             refundNo,
           })
           channelSucceeded = query.refundStatus === 'REFUND_SUCCESS'

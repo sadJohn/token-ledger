@@ -9,7 +9,7 @@ import {
 
 function billEntry(overrides: Partial<BillEntry> = {}): BillEntry {
   return {
-    outTradeNo: 'TL20261215000001',
+    outTradeNo: 'PAY20261215000001',
     tradeNo: '2026121522001400001',
     totalAmountYuan: '10.00',
     tradeStatus: 'TRADE_SUCCESS',
@@ -21,6 +21,7 @@ function billEntry(overrides: Partial<BillEntry> = {}): BillEntry {
 function localSnapshot(overrides: Partial<LocalPaymentSnapshot> = {}): LocalPaymentSnapshot {
   return {
     orderNo: 'TL20261215000001',
+    outTradeNo: 'PAY20261215000001',
     amountCents: 1000,
     tradeNo: '2026121522001400001',
     status: 'SUCCESS',
@@ -37,7 +38,7 @@ describe('compareBillWithLocal', () => {
     expect(result).toEqual([
       {
         type: 'LOCAL_MISSING',
-        orderNo: 'TL20261215000001',
+        orderNo: 'PAY20261215000001',
         localAmountCents: null,
         channelAmountCents: 1000,
         tradeNo: '2026121522001400001',
@@ -48,7 +49,7 @@ describe('compareBillWithLocal', () => {
   it('本地成功但账单无该单时识别为 CHANNEL_MISSING', () => {
     const result = compareBillWithLocal({
       bill: [],
-      local: [localSnapshot({ orderNo: 'TL20261215000002' })],
+      local: [localSnapshot({ orderNo: 'TL20261215000002', outTradeNo: 'PAY20261215000002' })],
     })
     expect(result).toEqual([
       {
@@ -61,7 +62,7 @@ describe('compareBillWithLocal', () => {
     ])
   })
 
-  it('两侧金额不一致时识别为 AMOUNT_MISMATCH 并带两侧金额（分）', () => {
+  it('两侧金额不一致时按 outTradeNo 匹配，差异上报本地订单号', () => {
     const result = compareBillWithLocal({
       bill: [billEntry({ totalAmountYuan: '10.00' })],
       local: [localSnapshot({ amountCents: 999 })],
@@ -113,6 +114,7 @@ describe('ReconciliationService.run', () => {
       localSnapshot(),
       localSnapshot({
         orderNo: 'TL20261215000002',
+        outTradeNo: 'PAY20261215000002',
         tradeNo: '2026121522001400002',
         amountCents: 3000,
       }),

@@ -13,6 +13,7 @@ import {
   cleanup,
   countLedger,
   countRefundRecords,
+  createInitPayment,
   createOrder,
   createProduct,
   createUser,
@@ -60,9 +61,10 @@ afterAll(async () => {
 interface RefundScenario {
   userId: string
   orderNo: string
+  outTradeNo: string
 }
 
-/** 每个用例独立用户 / 商品 / 订单 / 钱包，避免并发用例之间共享行锁。 */
+/** 每个用例独立用户 / 商品 / 订单 / 钱包，避免并发用例之间共享行锁；outTradeNo 与 orderNo 不同。 */
 async function createScenario(
   options: {
     productOverrides?: Partial<ProductRow>
@@ -74,13 +76,16 @@ async function createScenario(
   const userId = await createUser('it-refund')
   const product = await createProduct(options.productOverrides)
   const orderNo = `TL-IT-${randomUUID()}`
+  const outTradeNo = `OUT-IT-${randomUUID()}`
+  const amountCents = options.orderAmountCents ?? product.priceCents
   await createOrder({
     userId,
     productId: product.id,
     orderNo,
-    amountCents: options.orderAmountCents ?? product.priceCents,
+    amountCents,
     status: 'PAID',
   })
+  await createInitPayment(orderNo, amountCents, { outTradeNo, status: 'SUCCESS' })
   await seedWalletBalance(userId, options.balance ?? 0, {
     subscriptionExpiresAt: options.subscriptionExpiresAt,
   })
@@ -89,12 +94,12 @@ async function createScenario(
   scope.productId = product.id
   scope.orderNos.push(orderNo)
 
-  return { userId, orderNo }
+  return { userId, orderNo, outTradeNo }
 }
 
 describe('退款链路', () => {
   it('同一订单并发两笔 400 分退款只成功一笔，账本仅一条 REFUND_DEDUCT', async () => {
-    const { userId, orderNo } = await createScenario({
+    const { userId, orderNo, outTradeNo } = await createScenario({
       productOverrides: { priceCents: 400, pointsAmount: 400 },
       balance: 1000,
     })
@@ -128,6 +133,7 @@ describe('退款链路', () => {
     )
 
     expect(refundTrade).toHaveBeenCalledTimes(1)
+    expect(refundTrade).toHaveBeenCalledWith(expect.objectContaining({ outTradeNo }))
     expect(await countLedger(userId, 'REFUND_DEDUCT')).toBe(1)
     expect(await readWalletBalance(userId)).toBe(600)
     expect(await sumLedger(userId)).toBe(600)

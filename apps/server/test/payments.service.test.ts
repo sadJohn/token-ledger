@@ -41,7 +41,7 @@ function fakeOrders(result: OrderWithProduct | BusinessException) {
 }
 
 function fakeRepository() {
-  const ensureInitRecord = vi.fn(async () => undefined)
+  const ensureInitRecord = vi.fn(async () => ORDER_NO)
   return { repository: { ensureInitRecord } as unknown as PaymentsRepository, ensureInitRecord }
 }
 
@@ -109,7 +109,7 @@ describe('PaymentsService.createPagePay', () => {
 
     expect(ensureInitRecord).toHaveBeenCalledWith({ orderNo: ORDER_NO, amountCents: 1999 })
     expect(createPagePayUrl).toHaveBeenCalledWith({
-      orderNo: ORDER_NO,
+      outTradeNo: ORDER_NO,
       amountCents: 1999,
       subject: '算力点卡 · 1000 积分',
     })

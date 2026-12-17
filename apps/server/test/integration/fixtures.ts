@@ -66,14 +66,18 @@ export async function createOrder(input: CreateOrderFixtureInput): Promise<void>
   })
 }
 
-export async function createInitPayment(orderNo: string, amountCents: number): Promise<void> {
+export async function createInitPayment(
+  orderNo: string,
+  amountCents: number,
+  options: { outTradeNo?: string; status?: PaymentRecordRow['status'] } = {},
+): Promise<void> {
   await db.insert(paymentRecords).values({
     id: uuidv7(),
     orderNo,
     channel: 'ALIPAY_SANDBOX',
-    outTradeNo: orderNo,
+    outTradeNo: options.outTradeNo ?? orderNo,
     amountCents,
-    status: 'INIT',
+    status: options.status ?? 'INIT',
   })
 }
 

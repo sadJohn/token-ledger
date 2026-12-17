@@ -8,9 +8,11 @@ import { uuidv7 } from 'uuidv7'
 import { BusinessException } from '../../common/exceptions/business.exception.js'
 import type { OrderEntity } from '../orders/orders.repository.js'
 
-/** 支付成功入账的输入：金额为分，渠道交易号与原始报文用于审计。 */
+/** 支付成功入账的输入：金额为分，渠道交易号、商户交易号与原始报文用于审计。 */
 export interface PaidOrderInput {
   orderNo: string
+  /** 渠道侧外部交易号，以支付流水表记录为准，不假设与 orderNo 相等。 */
+  outTradeNo: string
   tradeNo: string
   totalAmountCents: number
   rawNotifyPayload: Record<string, unknown> | null
@@ -24,11 +26,12 @@ export type ConfirmPaidOutcome =
 @Injectable()
 export class PaymentsRepository {
   /**
-   * out_trade_no 复用订单号且带唯一约束：重复发起支付时保留已有 INIT 流水，
-   * 用 onConflictDoNothing 保证幂等且不覆盖后续回调写入的状态。
+   * 首次发起支付时落 INIT 流水并返回商户交易号，重复发起支付保留已有流水与 outTradeNo。
+   * out_trade_no 带唯一约束，用 onConflictDoNothing 保证幂等且不覆盖后续回调写入的状态。
    */
-  async ensureInitRecord(input: { orderNo: string; amountCents: number }): Promise<void> {
-    await db
+  async ensureInitRecord(input: { orderNo: string; amountCents: number }): Promise<string> {
+    // 发起支付仍以订单号作为商户交易号，但读写链路统一从支付流水解析，不默认两者相等
+    const [inserted] = await db
       .insert(paymentRecords)
       .values({
         id: uuidv7(),
@@ -39,6 +42,38 @@ export class PaymentsRepository {
         status: 'INIT',
       })
       .onConflictDoNothing()
+      .returning({ outTradeNo: paymentRecords.outTradeNo })
+
+    // 首次落库直接由 returning 取回；已存在流水（重复发起支付）时 returning 为空才回查
+    if (inserted) {
+      return inserted.outTradeNo
+    }
+
+    const outTradeNo = await this.findOutTradeNoByOrderNo(input.orderNo)
+    if (!outTradeNo) {
+      throw new Error('支付流水落库后仍无法读取')
+    }
+    return outTradeNo
+  }
+
+  /** 按业务订单号取已落库的商户交易号，供主动查单、关单与退款调渠道使用。 */
+  async findOutTradeNoByOrderNo(orderNo: string): Promise<string | null> {
+    const [row] = await db
+      .select({ outTradeNo: paymentRecords.outTradeNo })
+      .from(paymentRecords)
+      .where(eq(paymentRecords.orderNo, orderNo))
+      .limit(1)
+    return row?.outTradeNo ?? null
+  }
+
+  /** 按渠道回传的 out_trade_no 反查业务订单号，回调与结果页解析都走这里。 */
+  async findOrderNoByOutTradeNo(outTradeNo: string): Promise<string | null> {
+    const [row] = await db
+      .select({ orderNo: paymentRecords.orderNo })
+      .from(paymentRecords)
+      .where(eq(paymentRecords.outTradeNo, outTradeNo))
+      .limit(1)
+    return row?.orderNo ?? null
   }
 
   async findByOrderNo(orderNo: string): Promise<OrderEntity | null> {
@@ -99,7 +134,7 @@ export class PaymentsRepository {
           id: uuidv7(),
           orderNo: order.orderNo,
           channel: 'ALIPAY_SANDBOX',
-          outTradeNo: order.orderNo,
+          outTradeNo: input.outTradeNo,
           tradeNo: input.tradeNo,
           amountCents: order.amountCents,
           status: 'SUCCESS',
@@ -188,7 +223,7 @@ export class PaymentsRepository {
         id: uuidv7(),
         orderNo: input.orderNo,
         channel: 'ALIPAY_SANDBOX',
-        outTradeNo: input.orderNo,
+        outTradeNo: input.outTradeNo,
         tradeNo: input.tradeNo,
         amountCents: input.totalAmountCents,
         status: 'SUCCESS',

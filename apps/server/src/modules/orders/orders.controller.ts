@@ -21,6 +21,14 @@ export class OrdersController {
     return this.ordersService.create(user.id, input)
   }
 
+  @Get('by-out-trade-no/:outTradeNo')
+  async getByOutTradeNo(
+    @CurrentUser() user: SessionUser,
+    @Param('outTradeNo') outTradeNo: string,
+  ): Promise<OrderDto> {
+    return this.ordersService.getOwnedOrderDtoByOutTradeNo(user.id, outTradeNo)
+  }
+
   @Get(':orderNo')
   async get(
     @CurrentUser() user: SessionUser,

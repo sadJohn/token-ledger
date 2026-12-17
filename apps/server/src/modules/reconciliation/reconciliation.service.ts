@@ -34,7 +34,7 @@ function billDayRange(billDate: string): { from: Date; to: Date } {
 }
 
 /**
- * 以商户订单号为键做双向外连接比对（纯函数）：
+ * 以商户交易号（out_trade_no）为键做双向外连接比对（纯函数），不假设其与订单号相等：
  * - 渠道成功但本地无成功记录 → LOCAL_MISSING（本地漏单）
  * - 本地成功但渠道账单无成功记录 → CHANNEL_MISSING（渠道无单）
  * - 两侧都有但金额（分）不一致 → AMOUNT_MISMATCH
@@ -55,7 +55,7 @@ export function compareBillWithLocal(input: {
   const localSuccessByNo = new Map<string, LocalPaymentSnapshot>()
   for (const snapshot of input.local) {
     if (snapshot.status === 'SUCCESS') {
-      localSuccessByNo.set(snapshot.orderNo, snapshot)
+      localSuccessByNo.set(snapshot.outTradeNo, snapshot)
     }
   }
 
@@ -67,6 +67,7 @@ export function compareBillWithLocal(input: {
     const channelAmountCents = yuanToCents(entry.totalAmountYuan)
     const local = localSuccessByNo.get(entry.outTradeNo)
     if (!local) {
+      // 本地查不到对应流水时只能上报渠道侧商户交易号，无法映射到业务订单号
       discrepancies.push({
         type: 'LOCAL_MISSING',
         orderNo: entry.outTradeNo,
@@ -80,7 +81,7 @@ export function compareBillWithLocal(input: {
     if (local.amountCents !== channelAmountCents) {
       discrepancies.push({
         type: 'AMOUNT_MISMATCH',
-        orderNo: entry.outTradeNo,
+        orderNo: local.orderNo,
         localAmountCents: local.amountCents,
         channelAmountCents,
         tradeNo: entry.tradeNo,
@@ -89,7 +90,7 @@ export function compareBillWithLocal(input: {
   }
 
   for (const local of localSuccessByNo.values()) {
-    if (!billSuccessByNo.has(local.orderNo)) {
+    if (!billSuccessByNo.has(local.outTradeNo)) {
       discrepancies.push({
         type: 'CHANNEL_MISSING',
         orderNo: local.orderNo,
@@ -135,7 +136,7 @@ export class ReconciliationService {
       const localSuccess = local.filter((payment) => payment.status === 'SUCCESS')
 
       const entries: BillEntry[] = localSuccess.map((payment) => ({
-        outTradeNo: payment.orderNo,
+        outTradeNo: payment.outTradeNo,
         tradeNo: payment.tradeNo ?? payment.orderNo,
         totalAmountYuan: centsToYuan(payment.amountCents),
         tradeStatus: 'TRADE_SUCCESS',

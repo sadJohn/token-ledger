@@ -1,5 +1,13 @@
 import { HttpStatus, Injectable } from '@nestjs/common'
-import { db, orders, products, refundRecords, wallets, walletTransactions } from '@repo/db'
+import {
+  db,
+  orders,
+  paymentRecords,
+  products,
+  refundRecords,
+  wallets,
+  walletTransactions,
+} from '@repo/db'
 import {
   calcPointsToDeduct,
   calcRefundableAmountCents,
@@ -93,6 +101,8 @@ export type BeginRefundOutcome = {
   kind: 'processing'
   deductedPoints: number
   rollbackDays: number
+  /** 渠道侧商户交易号，取自成功支付流水，不假设与订单号相等。 */
+  outTradeNo: string
 }
 
 export interface FinishRefundInput {
@@ -217,6 +227,16 @@ export class RefundsRepository {
         )
       }
 
+      // 渠道退款按支付流水记录的商户交易号定位原交易，不默认 out_trade_no === order_no
+      const [payment] = await tx
+        .select({ outTradeNo: paymentRecords.outTradeNo })
+        .from(paymentRecords)
+        .where(and(eq(paymentRecords.orderNo, order.orderNo), eq(paymentRecords.status, 'SUCCESS')))
+        .limit(1)
+      if (!payment) {
+        throw new Error('已支付订单缺少成功支付流水')
+      }
+
       // 已退金额必须在订单行锁内聚合，避免并发退款读到过期额度（TOCTOU）
       const refundedAmountCents = await sumSucceededRefunds(tx, order.orderNo)
 
@@ -323,6 +343,7 @@ export class RefundsRepository {
         kind: 'processing' as const,
         deductedPoints: plan.deductedPoints,
         rollbackDays: plan.rollbackDays,
+        outTradeNo: payment.outTradeNo,
       }
     })
   }

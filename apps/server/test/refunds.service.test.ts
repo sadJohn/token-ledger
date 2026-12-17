@@ -55,6 +55,7 @@ function makeFakes(lockToken: string | null = 'token'): Fakes {
     kind: 'processing' as const,
     deductedPoints: 400,
     rollbackDays: 0,
+    outTradeNo: 'OUT-1',
   }))
   const finishRefund = vi.fn(async () => successResult())
   const failAndRollback = vi.fn(async () => undefined)
@@ -97,6 +98,11 @@ describe('RefundsService.refund', () => {
 
     const result = await service.refund(refundRequest())
 
+    expect(fakes.refundTrade).toHaveBeenCalledWith({
+      outTradeNo: 'OUT-1',
+      refundNo: REFUND_NO,
+      refundAmountCents: 400,
+    })
     expect(fakes.finishRefund).toHaveBeenCalledWith({ refundNo: REFUND_NO })
     expect(fakes.failAndRollback).not.toHaveBeenCalled()
     expect(result.status).toBe('SUCCESS')
@@ -109,7 +115,7 @@ describe('RefundsService.refund', () => {
 
     const result = await service.refund(refundRequest())
 
-    expect(fakes.queryRefund).toHaveBeenCalledWith({ orderNo: ORDER_NO, refundNo: REFUND_NO })
+    expect(fakes.queryRefund).toHaveBeenCalledWith({ outTradeNo: 'OUT-1', refundNo: REFUND_NO })
     expect(fakes.finishRefund).toHaveBeenCalledWith({ refundNo: REFUND_NO })
     expect(fakes.failAndRollback).not.toHaveBeenCalled()
     expect(result.status).toBe('SUCCESS')

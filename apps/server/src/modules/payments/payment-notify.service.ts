@@ -27,13 +27,13 @@ export class PaymentNotifyService {
     // checkNotifySignV2 的语义是「不再对 value 做 decode」，因此必须传已解码的表单对象；
     // 传原始编码串会让含 + / % 的字段与支付宝签名不一致。
     if (!this.alipayService.verifyNotifySign(decodedBody)) {
-      this.logger.error(`支付宝回调验签失败: orderNo=${decodedBody.out_trade_no ?? 'unknown'}`)
+      this.logger.error(`支付宝回调验签失败: outTradeNo=${decodedBody.out_trade_no ?? 'unknown'}`)
       return false
     }
 
     if (decodedBody.app_id !== this.configService.get('ALIPAY_APP_ID')) {
       this.logger.error(
-        `支付宝回调 app_id 不匹配: orderNo=${decodedBody.out_trade_no ?? 'unknown'}`,
+        `支付宝回调 app_id 不匹配: outTradeNo=${decodedBody.out_trade_no ?? 'unknown'}`,
       )
       return false
     }
@@ -42,10 +42,10 @@ export class PaymentNotifyService {
       return true
     }
 
-    const orderNo = decodedBody.out_trade_no
+    const outTradeNo = decodedBody.out_trade_no
     const totalAmount = decodedBody.total_amount
-    if (!orderNo || !totalAmount) {
-      this.logger.error(`支付宝回调缺少必要字段: orderNo=${orderNo ?? 'unknown'}`)
+    if (!outTradeNo || !totalAmount) {
+      this.logger.error(`支付宝回调缺少必要字段: outTradeNo=${outTradeNo ?? 'unknown'}`)
       return false
     }
 
@@ -53,12 +53,20 @@ export class PaymentNotifyService {
     try {
       totalAmountCents = yuanToCents(totalAmount)
     } catch {
-      this.logger.error(`支付宝回调金额非法: orderNo=${orderNo} totalAmount=${totalAmount}`)
+      this.logger.error(`支付宝回调金额非法: outTradeNo=${outTradeNo} totalAmount=${totalAmount}`)
+      return false
+    }
+
+    // 回调只带渠道商户交易号，必须经支付流水映射业务订单号，不能假设 out_trade_no === orderNo
+    const orderNo = await this.paymentsService.resolveOrderNoByOutTradeNo(outTradeNo)
+    if (!orderNo) {
+      this.logger.error(`支付宝回调 out_trade_no 未匹配到支付流水: outTradeNo=${outTradeNo}`)
       return false
     }
 
     const input = {
       orderNo,
+      outTradeNo,
       tradeNo: decodedBody.trade_no ?? '',
       totalAmountCents,
       rawNotifyPayload: decodedBody,

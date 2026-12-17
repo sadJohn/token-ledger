@@ -11,9 +11,10 @@ import {
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm'
 import { uuidv7 } from 'uuidv7'
 
-/** 本地成功支付快照，用于与渠道账单按订单号比对。 */
+/** 本地成功支付快照：同时携带订单号与商户交易号，与渠道账单按 outTradeNo 比对。 */
 export interface LocalPaymentSnapshot {
   orderNo: string
+  outTradeNo: string
   amountCents: number
   tradeNo: string | null
   status: string
@@ -111,6 +112,7 @@ export class ReconciliationRepository {
     const rows = await db
       .select({
         orderNo: paymentRecords.orderNo,
+        outTradeNo: paymentRecords.outTradeNo,
         amountCents: paymentRecords.amountCents,
         tradeNo: paymentRecords.tradeNo,
         status: paymentRecords.status,
@@ -126,6 +128,7 @@ export class ReconciliationRepository {
 
     return rows.map((row) => ({
       orderNo: row.orderNo,
+      outTradeNo: row.outTradeNo,
       amountCents: row.amountCents,
       tradeNo: row.tradeNo,
       status: row.status,

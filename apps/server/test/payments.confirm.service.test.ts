@@ -41,10 +41,19 @@ function fakeLock(token: string | null = 'token') {
 
 function fakeRepo(
   overrides: Partial<
-    Record<'findByOrderNo' | 'applyPaidAndCredit' | 'closePendingOrder', unknown>
+    Record<
+      | 'findByOrderNo'
+      | 'findOutTradeNoByOrderNo'
+      | 'findOrderNoByOutTradeNo'
+      | 'applyPaidAndCredit'
+      | 'closePendingOrder',
+      unknown
+    >
   > = {},
 ) {
   const findByOrderNo = vi.fn(async () => ORDER)
+  const findOutTradeNoByOrderNo = vi.fn(async () => ORDER.orderNo as string | null)
+  const findOrderNoByOutTradeNo = vi.fn(async () => ORDER.orderNo as string | null)
   const applyPaidAndCredit = vi.fn(async () => ({
     kind: 'credited',
     userId: 'u1',
@@ -54,11 +63,15 @@ function fakeRepo(
   return {
     repository: {
       findByOrderNo,
+      findOutTradeNoByOrderNo,
+      findOrderNoByOutTradeNo,
       applyPaidAndCredit,
       closePendingOrder,
       ...overrides,
     } as unknown as PaymentsRepository,
     findByOrderNo,
+    findOutTradeNoByOrderNo,
+    findOrderNoByOutTradeNo,
     applyPaidAndCredit,
     closePendingOrder,
   }
@@ -116,6 +129,7 @@ describe('PaymentsService.confirmPaid', () => {
 
     const result = await service.confirmPaid({
       orderNo: ORDER.orderNo,
+      outTradeNo: ORDER.orderNo,
       tradeNo: '2026121400001',
       totalAmountCents: 1000,
       rawNotifyPayload: { trade_status: 'TRADE_SUCCESS' },
@@ -124,6 +138,7 @@ describe('PaymentsService.confirmPaid', () => {
     expect(result).toEqual({ credited: true })
     expect(applyPaidAndCredit).toHaveBeenCalledWith({
       orderNo: ORDER.orderNo,
+      outTradeNo: ORDER.orderNo,
       tradeNo: '2026121400001',
       totalAmountCents: 1000,
       rawNotifyPayload: { trade_status: 'TRADE_SUCCESS' },
@@ -141,6 +156,7 @@ describe('PaymentsService.confirmPaid', () => {
 
     const result = await service.confirmPaid({
       orderNo: ORDER.orderNo,
+      outTradeNo: ORDER.orderNo,
       tradeNo: '2026121400001',
       totalAmountCents: 1000,
       rawNotifyPayload: null,
@@ -159,6 +175,7 @@ describe('PaymentsService.confirmPaid', () => {
 
     await service.confirmPaid({
       orderNo: ORDER.orderNo,
+      outTradeNo: ORDER.orderNo,
       tradeNo: '2026121400001',
       totalAmountCents: 1000,
       rawNotifyPayload: null,
@@ -241,7 +258,12 @@ describe('PaymentsService.syncOrderWithChannel', () => {
     await expect(service.syncOrderWithChannel(ORDER.orderNo)).resolves.toBe('paid')
     expect(queryTrade).toHaveBeenCalledWith(ORDER.orderNo)
     expect(applyPaidAndCredit).toHaveBeenCalledWith(
-      expect.objectContaining({ orderNo: ORDER.orderNo, tradeNo: 't1', totalAmountCents: 1000 }),
+      expect.objectContaining({
+        orderNo: ORDER.orderNo,
+        outTradeNo: ORDER.orderNo,
+        tradeNo: 't1',
+        totalAmountCents: 1000,
+      }),
     )
   })
 
@@ -268,6 +290,53 @@ describe('PaymentsService.syncOrderWithChannel', () => {
     await expect(service.syncOrderWithChannel(ORDER.orderNo)).rejects.toThrow()
     expect(queryTrade).not.toHaveBeenCalled()
     expect(release).not.toHaveBeenCalled()
+  })
+
+  it('查单按支付流水记录的 outTradeNo 调用渠道，不假设其等于订单号', async () => {
+    const { repository, findOutTradeNoByOrderNo, applyPaidAndCredit } = fakeRepo()
+    findOutTradeNoByOrderNo.mockResolvedValueOnce('PAY-EXTERNAL-1')
+    const { alipay, queryTrade } = fakeAlipay({
+      query: async () => ({
+        code: '10000',
+        msg: 'Success',
+        tradeStatus: 'TRADE_SUCCESS',
+        tradeNo: 't1',
+        totalAmount: '10.00',
+      }),
+    })
+    const { gateway } = fakeGateway()
+    const service = createService(repository, alipay, gateway)
+
+    await expect(service.syncOrderWithChannel(ORDER.orderNo)).resolves.toBe('paid')
+    expect(queryTrade).toHaveBeenCalledWith('PAY-EXTERNAL-1')
+    expect(applyPaidAndCredit).toHaveBeenCalledWith(
+      expect.objectContaining({ orderNo: ORDER.orderNo, outTradeNo: 'PAY-EXTERNAL-1' }),
+    )
+  })
+
+  it('尚未发起过支付的订单直接忽略，不查渠道', async () => {
+    const { repository, findOutTradeNoByOrderNo, applyPaidAndCredit } = fakeRepo()
+    findOutTradeNoByOrderNo.mockResolvedValueOnce(null)
+    const { alipay, queryTrade } = fakeAlipay()
+    const { gateway } = fakeGateway()
+    const service = createService(repository, alipay, gateway)
+
+    await expect(service.syncOrderWithChannel(ORDER.orderNo)).resolves.toBe('ignored')
+    expect(queryTrade).not.toHaveBeenCalled()
+    expect(applyPaidAndCredit).not.toHaveBeenCalled()
+  })
+})
+
+describe('PaymentsService.resolveOrderNoByOutTradeNo', () => {
+  it('通过支付流水反查业务订单号，未匹配时返回 null', async () => {
+    const { repository, findOrderNoByOutTradeNo } = fakeRepo()
+    findOrderNoByOutTradeNo.mockResolvedValueOnce('TL-OTHER')
+    const service = createService(repository, fakeAlipay().alipay, fakeGateway().gateway)
+
+    await expect(service.resolveOrderNoByOutTradeNo('OUT-1')).resolves.toBe('TL-OTHER')
+
+    findOrderNoByOutTradeNo.mockResolvedValueOnce(null)
+    await expect(service.resolveOrderNoByOutTradeNo('OUT-2')).resolves.toBeNull()
   })
 })
 
@@ -366,7 +435,12 @@ describe('PaymentsService.closeExpiredOrder', () => {
 
     expect(queryTrade).toHaveBeenCalledTimes(2)
     expect(applyPaidAndCredit).toHaveBeenCalledWith(
-      expect.objectContaining({ orderNo: ORDER.orderNo, tradeNo: 't1', totalAmountCents: 1000 }),
+      expect.objectContaining({
+        orderNo: ORDER.orderNo,
+        outTradeNo: ORDER.orderNo,
+        tradeNo: 't1',
+        totalAmountCents: 1000,
+      }),
     )
     expect(closePendingOrder).not.toHaveBeenCalled()
   })
@@ -391,6 +465,34 @@ describe('PaymentsService.closeExpiredOrder', () => {
     expect((error as BusinessException).getStatus()).toBe(502)
     expect(closePendingOrder).not.toHaveBeenCalled()
     expect(release).toHaveBeenCalledWith(PAYMENT_LOCK_KEY, 'token')
+  })
+
+  it('渠道仍待支付时按支付流水 outTradeNo 查单与关单', async () => {
+    const { repository, findOutTradeNoByOrderNo, closePendingOrder } = fakeRepo()
+    findOutTradeNoByOrderNo.mockResolvedValueOnce('PAY-EXTERNAL-1')
+    const { alipay, queryTrade, closeTrade } = fakeAlipay()
+    const { gateway } = fakeGateway()
+    const service = createService(repository, alipay, gateway)
+
+    await service.closeExpiredOrder(ORDER.orderNo)
+
+    expect(queryTrade).toHaveBeenCalledWith('PAY-EXTERNAL-1')
+    expect(closeTrade).toHaveBeenCalledWith('PAY-EXTERNAL-1')
+    expect(closePendingOrder).toHaveBeenCalledWith(ORDER.orderNo)
+  })
+
+  it('尚未发起过支付时直接关闭本地订单，不调用渠道', async () => {
+    const { repository, findOutTradeNoByOrderNo, closePendingOrder } = fakeRepo()
+    findOutTradeNoByOrderNo.mockResolvedValueOnce(null)
+    const { alipay, queryTrade, closeTrade } = fakeAlipay()
+    const { gateway } = fakeGateway()
+    const service = createService(repository, alipay, gateway)
+
+    await service.closeExpiredOrder(ORDER.orderNo)
+
+    expect(queryTrade).not.toHaveBeenCalled()
+    expect(closeTrade).not.toHaveBeenCalled()
+    expect(closePendingOrder).toHaveBeenCalledWith(ORDER.orderNo)
   })
 
   it('超时关单与回调共用同一把订单锁，抢锁失败抛错交由任务重试', async () => {
