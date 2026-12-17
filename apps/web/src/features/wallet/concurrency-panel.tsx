@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useSingleFlight } from '@/hooks/use-single-flight'
 import { newIdempotencyKey } from '@/lib/utils'
 import { postPlaygroundCompletionsApi } from './api'
 
@@ -21,31 +22,27 @@ export function ConcurrencyPanel({ onSettled }: ConcurrencyPanelProps) {
   const { t } = useTranslation()
   const [count, setCount] = useState(10)
   const [points, setPoints] = useState(10)
-  const [pending, setPending] = useState(false)
   const [summary, setSummary] = useState<ConcurrencySummary | null>(null)
+  const { pending, run } = useSingleFlight()
 
   async function handleRun(): Promise<void> {
-    if (pending) {
-      return
-    }
-
-    setPending(true)
-    const settled = await Promise.allSettled(
-      Array.from({ length: count }, () =>
-        // 压测的每个请求都必须用独立幂等键，否则服务端去重会让 N 次请求塌缩成一次扣减
-        postPlaygroundCompletionsApi({
-          prompt: 'concurrency',
-          points,
-          idempotencyKey: newIdempotencyKey(),
-        }),
-      ),
-    )
-    const success = settled.filter((item) => item.status === 'fulfilled').length
-    const failed = settled.length - success
-    setSummary({ success, failed })
-    toast.info(t('wallet.concurrency.result', { success, failed }))
-    setPending(false)
-    onSettled()
+    await run(async () => {
+      const settled = await Promise.allSettled(
+        Array.from({ length: count }, () =>
+          // 压测的每个请求都必须用独立幂等键，否则服务端去重会让 N 次请求塌缩成一次扣减
+          postPlaygroundCompletionsApi({
+            prompt: 'concurrency',
+            points,
+            idempotencyKey: newIdempotencyKey(),
+          }),
+        ),
+      )
+      const success = settled.filter((item) => item.status === 'fulfilled').length
+      const failed = settled.length - success
+      setSummary({ success, failed })
+      toast.info(t('wallet.concurrency.result', { success, failed }))
+      onSettled()
+    })
   }
 
   return (

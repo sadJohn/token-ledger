@@ -8,6 +8,7 @@ import { useProducts } from '@/features/catalog/query'
 import { CashierDialog } from '@/features/checkout/cashier-dialog'
 import { postOrdersApi } from '@/features/orders/api'
 import { postPagePayApi } from '@/features/payments/api'
+import { useSingleFlight } from '@/hooks/use-single-flight'
 import { authClient } from '@/lib/auth-client'
 import { navigateSafely } from '@/lib/safe-redirect'
 
@@ -26,7 +27,7 @@ function HomePage() {
   const { data: session } = authClient.useSession()
   const { data, error, isPending } = useProducts()
   const [checkout, setCheckout] = useState<CheckoutState | null>(null)
-  const [buying, setBuying] = useState(false)
+  const { run: runBuy } = useSingleFlight()
 
   useEffect(() => {
     if (error) {
@@ -41,21 +42,16 @@ function HomePage() {
       return
     }
 
-    if (buying) {
-      return
-    }
-
-    setBuying(true)
-    try {
-      const order = await postOrdersApi({ productId: product.id })
-      const { payUrl } = await postPagePayApi(order.orderNo)
-      window.open(payUrl, '_blank', 'noopener')
-      setCheckout({ order, payUrl })
-    } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : t('common.internal_error'))
-    } finally {
-      setBuying(false)
-    }
+    await runBuy(async () => {
+      try {
+        const order = await postOrdersApi({ productId: product.id })
+        const { payUrl } = await postPagePayApi(order.orderNo)
+        window.open(payUrl, '_blank', 'noopener')
+        setCheckout({ order, payUrl })
+      } catch (cause) {
+        toast.error(cause instanceof Error ? cause.message : t('common.internal_error'))
+      }
+    })
   }
 
   return (

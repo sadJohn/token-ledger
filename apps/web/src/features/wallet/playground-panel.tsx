@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useIdempotencyKey } from '@/hooks/use-idempotency-key'
+import { useSingleFlight } from '@/hooks/use-single-flight'
 import { postPlaygroundCompletionsApi } from './api'
 
 interface PlaygroundPanelProps {
@@ -18,33 +19,29 @@ export function PlaygroundPanel({ onSettled }: PlaygroundPanelProps) {
   const { t } = useTranslation()
   const [prompt, setPrompt] = useState('')
   const [points, setPoints] = useState(10)
-  const [pending, setPending] = useState(false)
   const [result, setResult] = useState<PlaygroundResult | null>(null)
   const idempotencyKey = useIdempotencyKey()
+  const { pending, run } = useSingleFlight()
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
-    if (pending) {
-      return
-    }
-
-    setPending(true)
-    try {
-      const response = await postPlaygroundCompletionsApi({
-        prompt,
-        points,
-        idempotencyKey: idempotencyKey.getOrCreate(),
-      })
-      setResult(response)
-      toast.success(t('wallet.playground.reply', { points: response.chargedPoints }))
-    } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : t('common.internal_error'))
-    } finally {
-      // 意图结束后清空：用户下一次点“运行”属于新意图，必须用新键正常扣费
-      idempotencyKey.clear()
-      setPending(false)
-      onSettled()
-    }
+    await run(async () => {
+      try {
+        const response = await postPlaygroundCompletionsApi({
+          prompt,
+          points,
+          idempotencyKey: idempotencyKey.getOrCreate(),
+        })
+        setResult(response)
+        toast.success(t('wallet.playground.reply', { points: response.chargedPoints }))
+      } catch (cause) {
+        toast.error(cause instanceof Error ? cause.message : t('common.internal_error'))
+      } finally {
+        // 意图结束后清空：用户下一次点“运行”属于新意图，必须用新键正常扣费
+        idempotencyKey.clear()
+        onSettled()
+      }
+    })
   }
 
   return (
