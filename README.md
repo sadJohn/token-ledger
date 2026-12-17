@@ -131,6 +131,7 @@ curl http://localhost:3000/api/health
 | `pnpm format:check`                  | Biome 格式检查（不写入，适合 CI） |
 | `pnpm --filter @repo/db db:generate` | 按 schema 变更生成迁移 SQL        |
 | `pnpm --filter @repo/db db:migrate`  | 执行未应用的迁移                  |
+| `pnpm tunnel`                        | 启动 ngrok 隧道暴露本地 3000 端口 |
 
 单包操作示例：`pnpm --filter @repo/server dev`。
 
@@ -153,6 +154,20 @@ curl http://localhost:3000/api/health
 业务代码通过 `ConfigService` 读取配置，禁止散读 `process.env`。
 
 前端变量写在 `apps/web/.env`（Vite 只暴露 `VITE_` 前缀）：`VITE_API_BASE_URL` 为后端 API 基地址，默认 `http://localhost:3000/api`。
+
+### 支付宝回调内网穿透
+
+本地联调支付宝沙箱需要公网 HTTPS 回调地址：
+
+```bash
+# 首次使用配置 ngrok authtoken（在 ngrok Dashboard 获取）
+ngrok config add-authtoken <你的token>
+
+# 启动隧道，将本地 3000 暴露为公网地址
+pnpm tunnel
+```
+
+把输出的 `https://<xxx>.ngrok-free.app` 拼上 `/api/payments/alipay/notify` 写入 `.env` 的 `ALIPAY_NOTIFY_URL`，重启后端服务生效。
 
 ---
 

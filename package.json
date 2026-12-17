@@ -13,7 +13,8 @@
     "test": "turbo run test",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "format:check": "biome format ."
+    "format:check": "biome format .",
+    "tunnel": "ngrok http 3000"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
