@@ -1,6 +1,7 @@
 import type { ApiResponse } from '@repo/shared'
 import { ErrorCode, MessageKey } from '@repo/shared'
 import ky from 'ky'
+import { i18n } from '@/i18n'
 import { ApiError } from './api-error'
 
 export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api'
@@ -32,6 +33,12 @@ export const api = ky.create({
   // 前端 5173 与 API 3000 跨源，Better Auth 会话 Cookie 必须显式携带
   credentials: 'include',
   hooks: {
+    beforeRequest: [
+      ({ request }) => {
+        // 显式传当前界面语言，避免后端被浏览器 Accept-Language 里的兜底英文误判
+        request.headers.set('Accept-Language', i18n.language)
+      },
+    ],
     afterResponse: [
       async ({ response }) => {
         const body = await parseEnvelope(response)

@@ -108,4 +108,26 @@ describe('api', () => {
     expect(request).toBeInstanceOf(Request)
     expect(request.credentials).toBe('include')
   })
+
+  it('请求携带当前界面语言的 Accept-Language', async () => {
+    const fetchMock = vi.fn(
+      async (_input: unknown, _init?: RequestInit) =>
+        new Response(
+          JSON.stringify({
+            code: ErrorCode.Success,
+            messageKey: 'common.ok',
+            message: 'ok',
+            data: {},
+            timestamp: 1_700_000_000_000,
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await api.get('health')
+
+    const request = fetchMock.mock.calls[0]?.[0] as Request
+    expect(request.headers.get('Accept-Language')).toBe('zh-CN')
+  })
 })
