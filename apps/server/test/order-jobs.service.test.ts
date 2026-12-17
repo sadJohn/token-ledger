@@ -1,6 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  CLOSE_DELAY_MS,
   ORDER_JOB,
   ORDER_QUEUE_NAME,
   QUERY_DELAYS_MS,
@@ -14,10 +13,23 @@ function fakeQueueService() {
   return { service: { queue } as unknown as JobQueueService, queue, add }
 }
 
+function findCloseCall(add: ReturnType<typeof vi.fn>) {
+  return add.mock.calls.find(([, , options]) => {
+    const opts = options as { jobId: string }
+    return opts.jobId === 'close-TL1'
+  })
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 describe('OrderJobsService', () => {
-  it('下单后投递 3 次查单 + 1 次关单', async () => {
+  it('下单后投递 3 次查单 + 1 次按 expiredAt 推导延迟的关单', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-17T00:00:00Z'))
     const { service, queue, add } = fakeQueueService()
-    await new OrderJobsService(service).enqueueOrderJobs('TL1')
+    await new OrderJobsService(service).enqueueOrderJobs('TL1', new Date('2026-12-17T00:15:00Z'))
 
     expect(queue).toHaveBeenCalledWith(ORDER_QUEUE_NAME)
     expect(add).toHaveBeenCalledTimes(QUERY_DELAYS_MS.length + 1)
@@ -31,19 +43,25 @@ describe('OrderJobsService', () => {
     expect(add).toHaveBeenCalledWith(
       ORDER_JOB.Close,
       { orderNo: 'TL1' },
-      expect.objectContaining({ delay: CLOSE_DELAY_MS, jobId: 'close-TL1' }),
+      expect.objectContaining({ delay: 900_000, jobId: 'close-TL1' }),
     )
+  })
+
+  it('订单已过期时关单延迟钳制为 0，立即执行', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-17T00:20:00Z'))
+    const { service, add } = fakeQueueService()
+    await new OrderJobsService(service).enqueueOrderJobs('TL1', new Date('2026-12-17T00:15:00Z'))
+
+    const closeCall = findCloseCall(add)
+    expect(closeCall?.[2]).toEqual(expect.objectContaining({ delay: 0 }))
   })
 
   it('关单任务带重试，避免渠道抖动导致订单永久 PENDING', async () => {
     const { service, add } = fakeQueueService()
-    await new OrderJobsService(service).enqueueOrderJobs('TL1')
+    await new OrderJobsService(service).enqueueOrderJobs('TL1', new Date(Date.now() + 900_000))
 
-    const closeCall = add.mock.calls.find(([, , options]) => {
-      const opts = options as { jobId: string }
-      return opts.jobId === 'close-TL1'
-    })
-    expect(closeCall?.[2]).toEqual(
+    expect(findCloseCall(add)?.[2]).toEqual(
       expect.objectContaining({
         attempts: 3,
         backoff: expect.objectContaining({ type: 'exponential' }),

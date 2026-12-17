@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common'
+import { HttpStatus, Injectable, Logger } from '@nestjs/common'
 import { ErrorCode, MessageKey, type PagePayResult, yuanToCents } from '@repo/shared'
 import { BusinessException } from '../../common/exceptions/business.exception.js'
 import { OrdersService } from '../orders/orders.service.js'
@@ -8,6 +8,8 @@ import { type PaidOrderInput, PaymentsRepository } from './payments.repository.j
 
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name)
+
   constructor(
     private readonly ordersService: OrdersService,
     private readonly paymentsRepository: PaymentsRepository,
@@ -115,12 +117,18 @@ export class PaymentsService {
   }
 
   /**
-   * 超时关单：先查单确认渠道侧确实未支付，避免把已付款订单关掉。
+   * 超时关单：先确认数据库里的 expiredAt 确实已到，再查单确认渠道侧未支付。
    * 若渠道已支付则转为入账；否则先关渠道再关本地订单。
    */
   async closeExpiredOrder(orderNo: string): Promise<void> {
     const order = await this.paymentsRepository.findByOrderNo(orderNo)
     if (order?.status !== 'PENDING') {
+      return
+    }
+
+    // 以数据库 expiredAt 为权威到期时间，任务因时钟偏差或配置错误提前触发时绝不提前关单
+    if (order.expiredAt.getTime() > Date.now()) {
+      this.logger.warn(`订单 ${orderNo} 尚未到期，跳过关单`)
       return
     }
 

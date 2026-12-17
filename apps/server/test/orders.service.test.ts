@@ -129,7 +129,7 @@ describe('OrdersService.create', () => {
         status: 'PENDING',
       }),
     )
-    expect(enqueueOrderJobs).toHaveBeenCalledWith('TL20261214000001')
+    expect(enqueueOrderJobs).toHaveBeenCalledWith('TL20261214000001', expect.any(Date))
   })
 
   it('延时任务投递失败时下单仍成功返回，不因队列故障回滚订单', async () => {
@@ -146,7 +146,7 @@ describe('OrdersService.create', () => {
 
     const created = await service.create('u1', { productId: PRODUCT.id })
 
-    expect(enqueueOrderJobs).toHaveBeenCalledWith('TL20261214000003')
+    expect(enqueueOrderJobs).toHaveBeenCalledWith('TL20261214000003', expect.any(Date))
     expect(created.orderNo).toBe('TL20261214000003')
     expect(created.status).toBe('PENDING')
   })

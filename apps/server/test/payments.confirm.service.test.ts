@@ -148,6 +148,26 @@ describe('PaymentsService.syncOrderWithChannel', () => {
 })
 
 describe('PaymentsService.closeExpiredOrder', () => {
+  it('订单尚未到期时跳过，不查渠道也不关单', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-14T00:10:00.000Z'))
+    try {
+      const { repository, findByOrderNo, closePendingOrder } = fakeRepo()
+      const { alipay, queryTrade, closeTrade } = fakeAlipay()
+      const { gateway } = fakeGateway()
+      const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
+
+      await service.closeExpiredOrder(ORDER.orderNo)
+
+      expect(findByOrderNo).toHaveBeenCalledWith(ORDER.orderNo)
+      expect(queryTrade).not.toHaveBeenCalled()
+      expect(closeTrade).not.toHaveBeenCalled()
+      expect(closePendingOrder).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('渠道已支付时转为入账，不再关单', async () => {
     const { repository, closePendingOrder } = fakeRepo()
     const { alipay, closeTrade } = fakeAlipay({

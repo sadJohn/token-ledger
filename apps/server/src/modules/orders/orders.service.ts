@@ -62,7 +62,7 @@ export class OrdersService {
     })
 
     try {
-      await this.orderJobs.enqueueOrderJobs(orderNo)
+      await this.orderJobs.enqueueOrderJobs(orderNo, row.expiredAt)
     } catch (cause) {
       // 订单已落库，投递失败不能回滚下单；Webhook 与人工查单仍可兜底
       this.logger.error(
