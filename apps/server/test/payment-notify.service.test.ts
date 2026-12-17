@@ -5,7 +5,6 @@ import type { ConfigService } from '../src/config/config.service.js'
 import type { AlipayService } from '../src/modules/payments/alipay.service.js'
 import { PaymentNotifyService } from '../src/modules/payments/payment-notify.service.js'
 import type { PaymentsService } from '../src/modules/payments/payments.service.js'
-import type { RedisLockService } from '../src/modules/redis/redis-lock.service.js'
 
 const RAW_BODY =
   'out_trade_no=TL1&total_amount=10.00&trade_status=TRADE_SUCCESS&app_id=app-1&trade_no=t1'
@@ -28,16 +27,6 @@ function fakeAlipay() {
   return { alipay: { verifyNotifySign } as unknown as AlipayService, verifyNotifySign }
 }
 
-function fakeLock(token: string | null = 'token') {
-  const acquireWithRetry = vi.fn(async () => token)
-  const release = vi.fn(async () => undefined)
-  return {
-    lock: { acquireWithRetry, release } as unknown as RedisLockService,
-    acquireWithRetry,
-    release,
-  }
-}
-
 function fakePayments() {
   const confirmPaid = vi.fn(async () => ({ credited: true }))
   const recordLatePayment = vi.fn(async () => undefined)
@@ -48,30 +37,26 @@ function fakePayments() {
   }
 }
 
-function makeService(overrides: { lockToken?: string | null } = {}) {
+function makeService() {
   const { alipay, verifyNotifySign } = fakeAlipay()
-  const { lock, acquireWithRetry, release } = fakeLock(overrides.lockToken)
   const { payments, confirmPaid, recordLatePayment } = fakePayments()
-  const service = new PaymentNotifyService(fakeConfig(), alipay, lock, payments)
+  const service = new PaymentNotifyService(fakeConfig(), alipay, payments)
   return {
     service,
     verifyNotifySign,
-    acquireWithRetry,
-    release,
     confirmPaid,
     recordLatePayment,
   }
 }
 
 describe('PaymentNotifyService.handle', () => {
-  it('验签失败时返回 false，不抢锁也不入账', async () => {
-    const { service, verifyNotifySign, acquireWithRetry, confirmPaid } = makeService()
+  it('验签失败时返回 false，不入账', async () => {
+    const { service, verifyNotifySign, confirmPaid } = makeService()
     verifyNotifySign.mockReturnValueOnce(false)
 
     await expect(service.handle(RAW_BODY, DECODED)).resolves.toBe(false)
 
     expect(verifyNotifySign).toHaveBeenCalledWith(DECODED)
-    expect(acquireWithRetry).not.toHaveBeenCalled()
     expect(confirmPaid).not.toHaveBeenCalled()
   })
 
@@ -84,43 +69,28 @@ describe('PaymentNotifyService.handle', () => {
   })
 
   it('非成功状态确认收到但不处理', async () => {
-    const { service, acquireWithRetry, confirmPaid } = makeService()
+    const { service, confirmPaid } = makeService()
 
     await expect(
       service.handle(RAW_BODY, { ...DECODED, trade_status: 'WAIT_BUYER_PAY' }),
     ).resolves.toBe(true)
 
-    expect(acquireWithRetry).not.toHaveBeenCalled()
     expect(confirmPaid).not.toHaveBeenCalled()
   })
 
   it('缺少 out_trade_no 时返回 false', async () => {
-    const { service, acquireWithRetry } = makeService()
+    const { service, confirmPaid } = makeService()
 
     await expect(service.handle(RAW_BODY, { ...DECODED, out_trade_no: '' })).resolves.toBe(false)
 
-    expect(acquireWithRetry).not.toHaveBeenCalled()
-  })
-
-  it('抢锁失败时返回 false，交由支付宝重试', async () => {
-    const { service, confirmPaid, release } = makeService({ lockToken: null })
-
-    await expect(service.handle(RAW_BODY, DECODED)).resolves.toBe(false)
-
     expect(confirmPaid).not.toHaveBeenCalled()
-    expect(release).not.toHaveBeenCalled()
   })
 
-  it('正常成功时入账并释放锁', async () => {
-    const { service, acquireWithRetry, confirmPaid, recordLatePayment, release } = makeService()
+  it('正常成功时入账', async () => {
+    const { service, confirmPaid, recordLatePayment } = makeService()
 
     await expect(service.handle(RAW_BODY, DECODED)).resolves.toBe(true)
 
-    expect(acquireWithRetry).toHaveBeenCalledWith('lock:payment:notify:TL1', {
-      ttlMs: 30_000,
-      attempts: 10,
-      intervalMs: 200,
-    })
     expect(confirmPaid).toHaveBeenCalledWith({
       orderNo: 'TL1',
       tradeNo: 't1',
@@ -128,11 +98,10 @@ describe('PaymentNotifyService.handle', () => {
       rawNotifyPayload: expect.objectContaining({ out_trade_no: 'TL1' }),
     })
     expect(recordLatePayment).not.toHaveBeenCalled()
-    expect(release).toHaveBeenCalledWith('lock:payment:notify:TL1', 'token')
   })
 
   it('已关单后延迟支付：审计落库后仍返回 true，避免支付宝重试', async () => {
-    const { service, confirmPaid, recordLatePayment, release } = makeService()
+    const { service, confirmPaid, recordLatePayment } = makeService()
     confirmPaid.mockRejectedValueOnce(
       new BusinessException(ErrorCode.PaymentStatusNotPayable, MessageKey.PaymentStatusNotPayable),
     )
@@ -145,17 +114,15 @@ describe('PaymentNotifyService.handle', () => {
       totalAmountCents: 1000,
       rawNotifyPayload: expect.objectContaining({ out_trade_no: 'TL1' }),
     })
-    expect(release).toHaveBeenCalled()
   })
 
-  it('其他异常返回 false，交由支付宝重试', async () => {
-    const { service, confirmPaid, recordLatePayment, release } = makeService()
-    confirmPaid.mockRejectedValueOnce(new Error('db down'))
+  it('其他异常（含入账锁被占用）返回 false，交由支付宝重试', async () => {
+    const { service, confirmPaid, recordLatePayment } = makeService()
+    confirmPaid.mockRejectedValueOnce(new Error('订单 TL1 支付处理锁被占用，稍后重试'))
 
     await expect(service.handle(RAW_BODY, DECODED)).resolves.toBe(false)
 
     expect(recordLatePayment).not.toHaveBeenCalled()
-    expect(release).toHaveBeenCalled()
   })
 
   it('金额不符属于不可重试错误，返回 false 且不落延迟支付审计', async () => {

@@ -169,7 +169,7 @@ TL + 20261213173005 + 000123
 2. **异步回调（Webhook）安全与幂等性**：
    - 收到支付宝回调后，第一步必须调用 `alipaySdk.checkNotifySign` 验证 RSA2 签名，验签失败直接拒绝。
    - 必须核对回调报文中的 `app_id`、`out_trade_no` 以及 `total_amount`（使用 `big.js` 将支付宝返回的“元”转换为“分”后比对）与本地数据库订单完全一致。
-   - 必须先获取 Redis 分布式锁（`lock:payment:notify:${out_trade_no}`），并在 PostgreSQL 数据库事务（`db.transaction`）中使用行级锁（`SELECT ... FOR UPDATE`）执行订单状态流转与钱包加款。
+   - 必须先获取 Redis 分布式锁（`lock:payment:${out_trade_no}`，回调、主动查单、超时关单三处入账入口共用同一 key），并在 PostgreSQL 数据库事务（`db.transaction`）中使用行级锁（`SELECT ... FOR UPDATE`）执行订单状态流转与钱包加款。
    - 严格在数据库事务成功提交（Commit）后，再向支付宝返回纯文本 `"success"`（HTTP 200）。
 3. **订单状态机严格约束**：
    - 仅允许合法的状态跃迁：`PENDING -> PAID`、`PENDING -> CLOSED`、`PAID -> REFUNDED`、`PAID -> PARTIALLY_REFUNDED`。

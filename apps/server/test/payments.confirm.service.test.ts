@@ -1,12 +1,17 @@
-import { ErrorCode } from '@repo/shared'
+import { ErrorCode, MessageKey } from '@repo/shared'
 import { describe, expect, it, vi } from 'vitest'
 import { BusinessException } from '../src/common/exceptions/business.exception.js'
 import type { OrderEntity } from '../src/modules/orders/orders.repository.js'
 import type { OrdersService } from '../src/modules/orders/orders.service.js'
-import type { AlipayService } from '../src/modules/payments/alipay.service.js'
+import type {
+  AlipayService,
+  TradeCloseResult,
+  TradeQueryResult,
+} from '../src/modules/payments/alipay.service.js'
 import type { PaymentsRepository } from '../src/modules/payments/payments.repository.js'
 import { PaymentsService } from '../src/modules/payments/payments.service.js'
 import type { PaymentGateway } from '../src/modules/realtime/payment.gateway.js'
+import type { RedisLockService } from '../src/modules/redis/redis-lock.service.js'
 
 const ORDER: OrderEntity = {
   id: '0192f4c2-0000-7000-8000-0000000000aa',
@@ -19,6 +24,19 @@ const ORDER: OrderEntity = {
   paidAt: null,
   createdAt: new Date('2026-12-14T00:00:00.000Z'),
   updatedAt: new Date('2026-12-14T00:00:00.000Z'),
+}
+
+const PAYMENT_LOCK_KEY = `lock:payment:${ORDER.orderNo}`
+const PAYMENT_LOCK_OPTIONS = { ttlMs: 30_000, attempts: 10, intervalMs: 200 }
+
+function fakeLock(token: string | null = 'token') {
+  const acquireWithRetry = vi.fn(async () => token)
+  const release = vi.fn(async () => undefined)
+  return {
+    lock: { acquireWithRetry, release } as unknown as RedisLockService,
+    acquireWithRetry,
+    release,
+  }
 }
 
 function fakeRepo(
@@ -46,12 +64,23 @@ function fakeRepo(
   }
 }
 
-function fakeAlipay(overrides: { query?: unknown; close?: unknown } = {}) {
+function fakeAlipay(
+  overrides: {
+    query?: (orderNo: string) => Promise<TradeQueryResult>
+    close?: (orderNo: string) => Promise<TradeCloseResult>
+  } = {},
+) {
   const queryTrade = vi.fn(
     overrides.query ??
-      (async () => ({ code: '10000', msg: 'Success', tradeStatus: 'WAIT_BUYER_PAY' })),
+      (async (): Promise<TradeQueryResult> => ({
+        code: '10000',
+        msg: 'Success',
+        tradeStatus: 'WAIT_BUYER_PAY',
+      })),
   )
-  const closeTrade = vi.fn(overrides.close ?? (async () => ({ code: '10000', msg: 'Success' })))
+  const closeTrade = vi.fn(
+    overrides.close ?? (async (): Promise<TradeCloseResult> => ({ code: '10000', msg: 'Success' })),
+  )
   return {
     alipay: { queryTrade, closeTrade, createPagePayUrl: vi.fn() } as unknown as AlipayService,
     queryTrade,
@@ -69,12 +98,21 @@ function fakeOrders() {
   return { getOwnedOrder: vi.fn() } as unknown as OrdersService
 }
 
+function createService(
+  repository: PaymentsRepository,
+  alipay: AlipayService,
+  gateway: PaymentGateway,
+  lock: RedisLockService = fakeLock().lock,
+) {
+  return new PaymentsService(fakeOrders(), repository, alipay, gateway, lock)
+}
+
 describe('PaymentsService.confirmPaid', () => {
   it('首次入账后向用户房间推送支付成功', async () => {
     const { repository, applyPaidAndCredit } = fakeRepo()
     const { gateway, emitPaymentSuccess } = fakeGateway()
     const { alipay } = fakeAlipay()
-    const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
+    const service = createService(repository, alipay, gateway)
 
     const result = await service.confirmPaid({
       orderNo: ORDER.orderNo,
@@ -99,7 +137,7 @@ describe('PaymentsService.confirmPaid', () => {
     })
     const { gateway, emitPaymentSuccess } = fakeGateway()
     const { alipay } = fakeAlipay()
-    const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
+    const service = createService(repository, alipay, gateway)
 
     const result = await service.confirmPaid({
       orderNo: ORDER.orderNo,
@@ -111,6 +149,67 @@ describe('PaymentsService.confirmPaid', () => {
     expect(result).toEqual({ credited: false })
     expect(emitPaymentSuccess).not.toHaveBeenCalled()
   })
+
+  it('入账前获取统一订单锁，入账后释放', async () => {
+    const { repository, applyPaidAndCredit } = fakeRepo()
+    const { gateway } = fakeGateway()
+    const { alipay } = fakeAlipay()
+    const { lock, acquireWithRetry, release } = fakeLock()
+    const service = createService(repository, alipay, gateway, lock)
+
+    await service.confirmPaid({
+      orderNo: ORDER.orderNo,
+      tradeNo: '2026121400001',
+      totalAmountCents: 1000,
+      rawNotifyPayload: null,
+    })
+
+    expect(acquireWithRetry).toHaveBeenCalledWith(PAYMENT_LOCK_KEY, PAYMENT_LOCK_OPTIONS)
+    expect(applyPaidAndCredit).toHaveBeenCalled()
+    expect(release).toHaveBeenCalledWith(PAYMENT_LOCK_KEY, 'token')
+  })
+
+  it('抢锁失败时抛错且不入账、不释放', async () => {
+    const { repository, applyPaidAndCredit } = fakeRepo()
+    const { gateway } = fakeGateway()
+    const { alipay } = fakeAlipay()
+    const { lock, release } = fakeLock(null)
+    const service = createService(repository, alipay, gateway, lock)
+
+    await expect(
+      service.confirmPaid({
+        orderNo: ORDER.orderNo,
+        tradeNo: '2026121400001',
+        totalAmountCents: 1000,
+        rawNotifyPayload: null,
+      }),
+    ).rejects.toThrow()
+
+    expect(applyPaidAndCredit).not.toHaveBeenCalled()
+    expect(release).not.toHaveBeenCalled()
+  })
+
+  it('入账事务抛错时仍释放锁', async () => {
+    const { repository, applyPaidAndCredit } = fakeRepo()
+    applyPaidAndCredit.mockRejectedValueOnce(
+      new BusinessException(ErrorCode.PaymentStatusNotPayable, MessageKey.PaymentStatusNotPayable),
+    )
+    const { gateway } = fakeGateway()
+    const { alipay } = fakeAlipay()
+    const { lock, release } = fakeLock()
+    const service = createService(repository, alipay, gateway, lock)
+
+    await expect(
+      service.confirmPaid({
+        orderNo: ORDER.orderNo,
+        tradeNo: '2026121400001',
+        totalAmountCents: 1000,
+        rawNotifyPayload: null,
+      }),
+    ).rejects.toBeInstanceOf(BusinessException)
+
+    expect(release).toHaveBeenCalledWith(PAYMENT_LOCK_KEY, 'token')
+  })
 })
 
 describe('PaymentsService.syncOrderWithChannel', () => {
@@ -119,13 +218,13 @@ describe('PaymentsService.syncOrderWithChannel', () => {
     findByOrderNo.mockResolvedValueOnce({ ...ORDER, status: 'PAID' })
     const { alipay, queryTrade } = fakeAlipay()
     const { gateway } = fakeGateway()
-    const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
+    const service = createService(repository, alipay, gateway)
 
     await expect(service.syncOrderWithChannel(ORDER.orderNo)).resolves.toBe('ignored')
     expect(queryTrade).not.toHaveBeenCalled()
   })
 
-  it('渠道返回 TRADE_SUCCESS 时走同一 confirmPaid 逻辑', async () => {
+  it('渠道返回 TRADE_SUCCESS 时走同一入账逻辑', async () => {
     const { repository, applyPaidAndCredit } = fakeRepo()
     const { alipay, queryTrade } = fakeAlipay({
       query: async () => ({
@@ -137,13 +236,38 @@ describe('PaymentsService.syncOrderWithChannel', () => {
       }),
     })
     const { gateway } = fakeGateway()
-    const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
+    const service = createService(repository, alipay, gateway)
 
     await expect(service.syncOrderWithChannel(ORDER.orderNo)).resolves.toBe('paid')
     expect(queryTrade).toHaveBeenCalledWith(ORDER.orderNo)
     expect(applyPaidAndCredit).toHaveBeenCalledWith(
       expect.objectContaining({ orderNo: ORDER.orderNo, tradeNo: 't1', totalAmountCents: 1000 }),
     )
+  })
+
+  it('主动查单与回调共用同一把订单锁', async () => {
+    const { repository } = fakeRepo()
+    const { alipay } = fakeAlipay()
+    const { gateway } = fakeGateway()
+    const { lock, acquireWithRetry, release } = fakeLock()
+    const service = createService(repository, alipay, gateway, lock)
+
+    await service.syncOrderWithChannel(ORDER.orderNo)
+
+    expect(acquireWithRetry).toHaveBeenCalledWith(PAYMENT_LOCK_KEY, PAYMENT_LOCK_OPTIONS)
+    expect(release).toHaveBeenCalledWith(PAYMENT_LOCK_KEY, 'token')
+  })
+
+  it('抢锁失败时抛错交由任务重试，不查询渠道', async () => {
+    const { repository } = fakeRepo()
+    const { alipay, queryTrade } = fakeAlipay()
+    const { gateway } = fakeGateway()
+    const { lock, release } = fakeLock(null)
+    const service = createService(repository, alipay, gateway, lock)
+
+    await expect(service.syncOrderWithChannel(ORDER.orderNo)).rejects.toThrow()
+    expect(queryTrade).not.toHaveBeenCalled()
+    expect(release).not.toHaveBeenCalled()
   })
 })
 
@@ -155,7 +279,7 @@ describe('PaymentsService.closeExpiredOrder', () => {
       const { repository, findByOrderNo, closePendingOrder } = fakeRepo()
       const { alipay, queryTrade, closeTrade } = fakeAlipay()
       const { gateway } = fakeGateway()
-      const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
+      const service = createService(repository, alipay, gateway)
 
       await service.closeExpiredOrder(ORDER.orderNo)
 
@@ -180,7 +304,7 @@ describe('PaymentsService.closeExpiredOrder', () => {
       }),
     })
     const { gateway } = fakeGateway()
-    const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
+    const service = createService(repository, alipay, gateway)
 
     await service.closeExpiredOrder(ORDER.orderNo)
 
@@ -192,7 +316,7 @@ describe('PaymentsService.closeExpiredOrder', () => {
     const { repository, closePendingOrder } = fakeRepo()
     const { alipay, closeTrade } = fakeAlipay()
     const { gateway } = fakeGateway()
-    const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
+    const service = createService(repository, alipay, gateway)
 
     await service.closeExpiredOrder(ORDER.orderNo)
 
@@ -210,7 +334,7 @@ describe('PaymentsService.closeExpiredOrder', () => {
       }),
     })
     const { gateway } = fakeGateway()
-    const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
+    const service = createService(repository, alipay, gateway)
 
     await service.closeExpiredOrder(ORDER.orderNo)
 
@@ -236,7 +360,7 @@ describe('PaymentsService.closeExpiredOrder', () => {
         totalAmount: '10.00',
       })
     const { gateway } = fakeGateway()
-    const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
+    const service = createService(repository, alipay, gateway)
 
     await service.closeExpiredOrder(ORDER.orderNo)
 
@@ -247,7 +371,7 @@ describe('PaymentsService.closeExpiredOrder', () => {
     expect(closePendingOrder).not.toHaveBeenCalled()
   })
 
-  it('关单失败且补查仍未支付时抛 PAYMENT_INIT_FAILED（502）', async () => {
+  it('关单失败且补查仍未支付时抛 PAYMENT_INIT_FAILED（502），并释放锁', async () => {
     const { repository, closePendingOrder } = fakeRepo()
     const { alipay } = fakeAlipay({
       close: async () => ({
@@ -257,7 +381,8 @@ describe('PaymentsService.closeExpiredOrder', () => {
       }),
     })
     const { gateway } = fakeGateway()
-    const service = new PaymentsService(fakeOrders(), repository, alipay, gateway)
+    const { lock, release } = fakeLock()
+    const service = createService(repository, alipay, gateway, lock)
 
     const error = await service.closeExpiredOrder(ORDER.orderNo).catch((caught: unknown) => caught)
 
@@ -265,5 +390,23 @@ describe('PaymentsService.closeExpiredOrder', () => {
     expect((error as BusinessException).code).toBe(ErrorCode.PaymentInitFailed)
     expect((error as BusinessException).getStatus()).toBe(502)
     expect(closePendingOrder).not.toHaveBeenCalled()
+    expect(release).toHaveBeenCalledWith(PAYMENT_LOCK_KEY, 'token')
+  })
+
+  it('超时关单与回调共用同一把订单锁，抢锁失败抛错交由任务重试', async () => {
+    const { repository, findByOrderNo, closePendingOrder } = fakeRepo()
+    const { alipay, queryTrade, closeTrade } = fakeAlipay()
+    const { gateway } = fakeGateway()
+    const { lock, acquireWithRetry, release } = fakeLock(null)
+    const service = createService(repository, alipay, gateway, lock)
+
+    await expect(service.closeExpiredOrder(ORDER.orderNo)).rejects.toThrow()
+
+    expect(acquireWithRetry).toHaveBeenCalledWith(PAYMENT_LOCK_KEY, PAYMENT_LOCK_OPTIONS)
+    expect(findByOrderNo).not.toHaveBeenCalled()
+    expect(queryTrade).not.toHaveBeenCalled()
+    expect(closeTrade).not.toHaveBeenCalled()
+    expect(closePendingOrder).not.toHaveBeenCalled()
+    expect(release).not.toHaveBeenCalled()
   })
 })

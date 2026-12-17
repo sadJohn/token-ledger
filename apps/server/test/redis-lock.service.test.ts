@@ -14,16 +14,16 @@ describe('RedisLockService', () => {
     const { service, set, evalScript } = fakeRedis(['OK'])
     const lock = new RedisLockService(service)
 
-    const token = await lock.acquireWithRetry('lock:payment:notify:TL1', {
+    const token = await lock.acquireWithRetry('lock:payment:TL1', {
       ttlMs: 30_000,
       attempts: 3,
       intervalMs: 0,
     })
 
     expect(token).toBeTruthy()
-    expect(set).toHaveBeenCalledWith('lock:payment:notify:TL1', token, 'PX', 30_000, 'NX')
-    await lock.release('lock:payment:notify:TL1', token as string)
-    expect(evalScript).toHaveBeenCalledWith(expect.any(String), 1, 'lock:payment:notify:TL1', token)
+    expect(set).toHaveBeenCalledWith('lock:payment:TL1', token, 'PX', 30_000, 'NX')
+    await lock.release('lock:payment:TL1', token as string)
+    expect(evalScript).toHaveBeenCalledWith(expect.any(String), 1, 'lock:payment:TL1', token)
   })
 
   it('连续抢占失败时返回 null', async () => {
@@ -31,7 +31,7 @@ describe('RedisLockService', () => {
     const lock = new RedisLockService(service)
 
     await expect(
-      lock.acquireWithRetry('lock:payment:notify:TL1', {
+      lock.acquireWithRetry('lock:payment:TL1', {
         ttlMs: 30_000,
         attempts: 3,
         intervalMs: 0,
@@ -44,7 +44,7 @@ describe('RedisLockService', () => {
     const lock = new RedisLockService(service)
 
     await expect(
-      lock.acquireWithRetry('lock:payment:notify:TL1', {
+      lock.acquireWithRetry('lock:payment:TL1', {
         ttlMs: 30_000,
         attempts: 2,
         intervalMs: 0,

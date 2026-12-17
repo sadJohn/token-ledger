@@ -37,10 +37,14 @@ const alipay = {
   closeTrade,
 } as unknown as AlipayService
 
-const payments = new PaymentsService({} as unknown as OrdersService, repository, alipay, {
-  emitPaymentSuccess,
-} as unknown as PaymentGateway)
-const notify = new PaymentNotifyService(config, alipay, lockService, payments)
+const payments = new PaymentsService(
+  {} as unknown as OrdersService,
+  repository,
+  alipay,
+  { emitPaymentSuccess } as unknown as PaymentGateway,
+  lockService,
+)
+const notify = new PaymentNotifyService(config, alipay, payments)
 
 const scope: { userId?: string; productId?: string; orderNos: string[] } = { orderNos: [] }
 

@@ -7,6 +7,7 @@ import type { AlipayService } from '../src/modules/payments/alipay.service.js'
 import type { PaymentsRepository } from '../src/modules/payments/payments.repository.js'
 import { PaymentsService } from '../src/modules/payments/payments.service.js'
 import type { PaymentGateway } from '../src/modules/realtime/payment.gateway.js'
+import type { RedisLockService } from '../src/modules/redis/redis-lock.service.js'
 
 const ORDER_NO = 'TL20261214000001'
 const CREATED_AT = new Date('2026-12-14T00:00:00.000Z')
@@ -63,6 +64,7 @@ describe('PaymentsService.createPagePay', () => {
       repository,
       alipay,
       fakeGateway(),
+      {} as unknown as RedisLockService,
     )
 
     const error = await service.createPagePay('u1', ORDER_NO).catch((caught: unknown) => caught)
@@ -81,6 +83,7 @@ describe('PaymentsService.createPagePay', () => {
       repository,
       alipay,
       fakeGateway(),
+      {} as unknown as RedisLockService,
     )
 
     const error = await service.createPagePay('u1', ORDER_NO).catch((caught: unknown) => caught)
@@ -99,6 +102,7 @@ describe('PaymentsService.createPagePay', () => {
       repository,
       alipay,
       fakeGateway(),
+      {} as unknown as RedisLockService,
     )
 
     const result = await service.createPagePay('u1', ORDER_NO)
@@ -120,6 +124,7 @@ describe('PaymentsService.createPagePay', () => {
       repository,
       alipay,
       fakeGateway(),
+      {} as unknown as RedisLockService,
     )
 
     await service.createPagePay('u1', ORDER_NO, 'en-US,en;q=0.9')
@@ -137,6 +142,7 @@ describe('PaymentsService.createPagePay', () => {
       repository,
       alipay,
       fakeGateway(),
+      {} as unknown as RedisLockService,
     )
 
     await service.createPagePay('u1', ORDER_NO, 'en-US')
@@ -157,6 +163,7 @@ describe('PaymentsService.createPagePay', () => {
       repository,
       alipay,
       fakeGateway(),
+      {} as unknown as RedisLockService,
     )
 
     const error = await service.createPagePay('u1', ORDER_NO).catch((caught: unknown) => caught)

@@ -2,13 +2,9 @@ import { Injectable, Logger } from '@nestjs/common'
 import { ErrorCode, yuanToCents } from '@repo/shared'
 import { BusinessException } from '../../common/exceptions/business.exception.js'
 import { ConfigService } from '../../config/config.service.js'
-import { RedisLockService } from '../redis/redis-lock.service.js'
 import { AlipayService } from './alipay.service.js'
 import { PaymentsService } from './payments.service.js'
 
-const LOCK_TTL_MS = 30_000
-const LOCK_ATTEMPTS = 10
-const LOCK_INTERVAL_MS = 200
 const SUCCESS_TRADE_STATUSES = new Set(['TRADE_SUCCESS', 'TRADE_FINISHED'])
 
 @Injectable()
@@ -18,7 +14,6 @@ export class PaymentNotifyService {
   constructor(
     private readonly configService: ConfigService,
     private readonly alipayService: AlipayService,
-    private readonly redisLock: RedisLockService,
     private readonly paymentsService: PaymentsService,
   ) {}
 
@@ -62,17 +57,6 @@ export class PaymentNotifyService {
       return false
     }
 
-    const key = `lock:payment:notify:${orderNo}`
-    const token = await this.redisLock.acquireWithRetry(key, {
-      ttlMs: LOCK_TTL_MS,
-      attempts: LOCK_ATTEMPTS,
-      intervalMs: LOCK_INTERVAL_MS,
-    })
-    if (!token) {
-      this.logger.warn(`支付回调抢锁失败，交由支付宝重试: orderNo=${orderNo}`)
-      return false
-    }
-
     const input = {
       orderNo,
       tradeNo: decodedBody.trade_no ?? '',
@@ -103,8 +87,6 @@ export class PaymentNotifyService {
         `支付回调处理失败: orderNo=${orderNo} reason=${error instanceof Error ? error.message : String(error)}`,
       )
       return false
-    } finally {
-      await this.redisLock.release(key, token)
     }
   }
 }

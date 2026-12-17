@@ -29,7 +29,7 @@ description: Integrate Alipay sandbox payment, notify verification, query, close
 - 必须校验 `app_id`、`out_trade_no`、`total_amount`（转分后）与本地订单一致。
 - `trade_status` 只认 `TRADE_SUCCESS` / `TRADE_FINISHED`，其余记录后忽略。
 - 处理成功返回纯文本 `success`（HTTP 200），且要在数据库事务 Commit 之后返回；返回其他内容支付宝会持续重试。
-- 支付宝会重复通知，必须依赖 `lock:payment:notify:${out_trade_no}` + `wallet_transactions` 唯一约束做幂等。
+- 支付宝会重复通知，必须依赖 `lock:payment:${out_trade_no}` + `wallet_transactions` 唯一约束做幂等。
 
 ## 查单 / 关单 / 退款
 
