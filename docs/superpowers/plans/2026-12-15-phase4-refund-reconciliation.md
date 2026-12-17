@@ -58,48 +58,90 @@
 
 ```ts
 import { describe, expect, it } from 'vitest'
-import { calcPointsToDeduct, calcRefundableAmountCents, calcRollbackDays } from '../src/utils/refund.js'
+import {
+  calcPointsToDeduct,
+  calcRefundableAmountCents,
+  calcRollbackDays,
+} from '../src/utils/refund.js'
 
 describe('calcRefundableAmountCents', () => {
   it('点卡按订单金额减去已退金额', () => {
     expect(
-      calcRefundableAmountCents({ productType: 'POINT_PACK', amountCents: 1000, refundedAmountCents: 300, durationDays: 0, expiresAt: null, now: new Date('2026-12-15T00:00:00Z') }),
+      calcRefundableAmountCents({
+        productType: 'POINT_PACK',
+        amountCents: 1000,
+        refundedAmountCents: 300,
+        durationDays: 0,
+        expiresAt: null,
+        now: new Date('2026-12-15T00:00:00Z'),
+      }),
     ).toBe(700)
   })
   it('订阅按未使用天数向上取整比例，剩余 15/30 天可退一半', () => {
     const now = new Date('2026-12-15T00:00:00Z')
     const expiresAt = new Date('2026-12-30T00:00:00Z') // 剩余 15 天
     expect(
-      calcRefundableAmountCents({ productType: 'SUBSCRIPTION', amountCents: 3000, refundedAmountCents: 0, durationDays: 30, expiresAt, now }),
+      calcRefundableAmountCents({
+        productType: 'SUBSCRIPTION',
+        amountCents: 3000,
+        refundedAmountCents: 0,
+        durationDays: 30,
+        expiresAt,
+        now,
+      }),
     ).toBe(1500)
   })
   it('订阅已过期可退 0；已退金额会封顶', () => {
     const now = new Date('2026-12-15T00:00:00Z')
     expect(
-      calcRefundableAmountCents({ productType: 'SUBSCRIPTION', amountCents: 3000, refundedAmountCents: 0, durationDays: 30, expiresAt: new Date('2026-12-01T00:00:00Z'), now }),
+      calcRefundableAmountCents({
+        productType: 'SUBSCRIPTION',
+        amountCents: 3000,
+        refundedAmountCents: 0,
+        durationDays: 30,
+        expiresAt: new Date('2026-12-01T00:00:00Z'),
+        now,
+      }),
     ).toBe(0)
     expect(
-      calcRefundableAmountCents({ productType: 'POINT_PACK', amountCents: 1000, refundedAmountCents: 900, durationDays: 0, expiresAt: null, now }),
+      calcRefundableAmountCents({
+        productType: 'POINT_PACK',
+        amountCents: 1000,
+        refundedAmountCents: 900,
+        durationDays: 0,
+        expiresAt: null,
+        now,
+      }),
     ).toBe(100)
   })
 })
 
 describe('calcPointsToDeduct', () => {
   it('按售价与积分配比折算并向下取整', () => {
-    expect(calcPointsToDeduct({ refundAmountCents: 333, amountCents: 1000, pointsAmount: 1000 })).toBe(333)
+    expect(
+      calcPointsToDeduct({ refundAmountCents: 333, amountCents: 1000, pointsAmount: 1000 }),
+    ).toBe(333)
   })
   it('订阅订单积分为 0 时不扣积分', () => {
-    expect(calcPointsToDeduct({ refundAmountCents: 1500, amountCents: 3000, pointsAmount: 0 })).toBe(0)
+    expect(
+      calcPointsToDeduct({ refundAmountCents: 1500, amountCents: 3000, pointsAmount: 0 }),
+    ).toBe(0)
   })
 })
 
 describe('calcRollbackDays', () => {
   it('按退款比例折算回退天数并向下取整', () => {
-    expect(calcRollbackDays({ refundAmountCents: 1500, amountCents: 3000, durationDays: 30 })).toBe(15)
-    expect(calcRollbackDays({ refundAmountCents: 999, amountCents: 3000, durationDays: 30 })).toBe(9)
+    expect(calcRollbackDays({ refundAmountCents: 1500, amountCents: 3000, durationDays: 30 })).toBe(
+      15,
+    )
+    expect(calcRollbackDays({ refundAmountCents: 999, amountCents: 3000, durationDays: 30 })).toBe(
+      9,
+    )
   })
   it('退满全额回退全部天数', () => {
-    expect(calcRollbackDays({ refundAmountCents: 3000, amountCents: 3000, durationDays: 30 })).toBe(30)
+    expect(calcRollbackDays({ refundAmountCents: 3000, amountCents: 3000, durationDays: 30 })).toBe(
+      30,
+    )
   })
 })
 ```
@@ -216,19 +258,59 @@ import { planRefund } from '../src/modules/refunds/refunds.repository.js'
 
 describe('planRefund', () => {
   it('点卡部分退款按比例扣积分', () => {
-    const plan = planRefund({ productType: 'POINT_PACK', amountCents: 1000, refundedAmountCents: 0, pointsAmount: 1000, balance: 1000, durationDays: 0, expiresAt: null, refundAmountCents: 400, now: new Date() })
+    const plan = planRefund({
+      productType: 'POINT_PACK',
+      amountCents: 1000,
+      refundedAmountCents: 0,
+      pointsAmount: 1000,
+      balance: 1000,
+      durationDays: 0,
+      expiresAt: null,
+      refundAmountCents: 400,
+      now: new Date(),
+    })
     expect(plan).toEqual({ ok: true, deductedPoints: 400, rollbackDays: 0 })
   })
   it('超过可退额度直接拒绝', () => {
-    const plan = planRefund({ productType: 'POINT_PACK', amountCents: 1000, refundedAmountCents: 800, pointsAmount: 1000, balance: 1000, durationDays: 0, expiresAt: null, refundAmountCents: 300, now: new Date() })
+    const plan = planRefund({
+      productType: 'POINT_PACK',
+      amountCents: 1000,
+      refundedAmountCents: 800,
+      pointsAmount: 1000,
+      balance: 1000,
+      durationDays: 0,
+      expiresAt: null,
+      refundAmountCents: 300,
+      now: new Date(),
+    })
     expect(plan.ok).toBe(false)
   })
   it('余额不足以扣回时拒绝退款', () => {
-    const plan = planRefund({ productType: 'POINT_PACK', amountCents: 1000, refundedAmountCents: 0, pointsAmount: 1000, balance: 100, durationDays: 0, expiresAt: null, refundAmountCents: 400, now: new Date() })
+    const plan = planRefund({
+      productType: 'POINT_PACK',
+      amountCents: 1000,
+      refundedAmountCents: 0,
+      pointsAmount: 1000,
+      balance: 100,
+      durationDays: 0,
+      expiresAt: null,
+      refundAmountCents: 400,
+      now: new Date(),
+    })
     expect(plan.ok).toBe(false)
   })
   it('订阅按比例回退天数', () => {
-    const plan = planRefund({ productType: 'SUBSCRIPTION', amountCents: 3000, refundedAmountCents: 0, pointsAmount: 0, balance: 0, durationDays: 30, expiresAt: new Date(Date.now() + 20 * 86_400_000), refundAmountCents: 1500, now: new Date() })
+    const plan = planRefund({
+      productType: 'SUBSCRIPTION',
+      amountCents: 3000,
+      refundedAmountCents: 0,
+      pointsAmount: 0,
+      balance: 0,
+      durationDays: 30,
+      expiresAt: new Date(Date.now() + 20 * 86_400_000),
+      refundAmountCents: 1500,
+      now: new Date(),
+    })
     expect(plan).toEqual({ ok: true, deductedPoints: 0, rollbackDays: 15 })
   })
 })
