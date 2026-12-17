@@ -184,6 +184,23 @@ export async function readSubscriptionExpiresAt(userId: string): Promise<Date | 
   return rows[0]?.subscriptionExpiresAt ?? null
 }
 
+/** 直接落一条指定状态的退款单，用于构造进行中退款等边界场景。 */
+export async function createRefundRecord(
+  orderNo: string,
+  options: { status?: 'PROCESSING' | 'SUCCESS' | 'FAILED'; idempotencyKey?: string } = {},
+): Promise<string> {
+  const refundNo = `RF-IT-${randomUUID()}`
+  await db.insert(refundRecords).values({
+    id: uuidv7(),
+    orderNo,
+    refundNo,
+    idempotencyKey: options.idempotencyKey ?? `idem-${randomUUID()}`,
+    refundAmountCents: 400,
+    status: options.status ?? 'PROCESSING',
+  })
+  return refundNo
+}
+
 /** 统计某订单的退款单数量，用于校验幂等只落一条。 */
 export async function countRefundRecords(orderNo: string): Promise<number> {
   const [row] = await db

@@ -16,6 +16,7 @@ import {
   createInitPayment,
   createOrder,
   createProduct,
+  createRefundRecord,
   createUser,
   type ProductRow,
   readOrderStatus,
@@ -189,6 +190,50 @@ describe('退款链路', () => {
     expect(after).not.toBeNull()
     expect(after?.getTime()).toBe(expiresAt.getTime() - 15 * 86_400_000)
     expect(await countLedger(userId, 'REFUND_DEDUCT')).toBe(0)
+  })
+
+  it('订单存在 PROCESSING 退款单时拒绝新退款（数据层并发兜底）', async () => {
+    const { userId, orderNo } = await createScenario({
+      productOverrides: { priceCents: 400, pointsAmount: 400 },
+      balance: 1000,
+    })
+    await createRefundRecord(orderNo, { status: 'PROCESSING' })
+
+    const error = await refunds
+      .refund({
+        orderNo,
+        refundAmountCents: 400,
+        reason: '锁过期后的并发退款',
+        idempotencyKey: `idem-processing-${randomUUID()}`,
+      })
+      .catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(BusinessException)
+    expect((error as BusinessException).code).toBe(ErrorCode.RefundStatusInvalid)
+    expect(refundTrade).not.toHaveBeenCalled()
+    expect(await readWalletBalance(userId)).toBe(1000)
+    expect(await countLedger(userId, 'REFUND_DEDUCT')).toBe(0)
+  })
+
+  it('已 SUCCESS 的退款单再次确认或回滚都抛 REFUND_STATUS_INVALID', async () => {
+    const { orderNo } = await createScenario({
+      productOverrides: { priceCents: 400, pointsAmount: 400 },
+      balance: 1000,
+    })
+    const refundNo = await createRefundRecord(orderNo, { status: 'PROCESSING' })
+    await repository.finishRefund({ refundNo })
+
+    const finishError = await repository
+      .finishRefund({ refundNo })
+      .catch((caught: unknown) => caught)
+    expect(finishError).toBeInstanceOf(BusinessException)
+    expect((finishError as BusinessException).code).toBe(ErrorCode.RefundStatusInvalid)
+
+    const rollbackError = await repository
+      .failAndRollback(refundNo)
+      .catch((caught: unknown) => caught)
+    expect(rollbackError).toBeInstanceOf(BusinessException)
+    expect((rollbackError as BusinessException).code).toBe(ErrorCode.RefundStatusInvalid)
   })
 
   it('余额 100 时退 400 分被拒且订单状态不变', async () => {

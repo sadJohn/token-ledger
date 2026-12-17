@@ -227,6 +227,24 @@ export class RefundsRepository {
         )
       }
 
+      // 存在未完结的 PROCESSING 退款单时拒绝新请求：即使分布式锁因渠道耗时过长提前过期，
+      // 也能在订单行锁串行化的前提下从数据层堵住并发退款窗口
+      const [processing] = await tx
+        .select({ id: refundRecords.id })
+        .from(refundRecords)
+        .where(
+          and(eq(refundRecords.orderNo, order.orderNo), eq(refundRecords.status, 'PROCESSING')),
+        )
+        .limit(1)
+      if (processing) {
+        throw new BusinessException(
+          ErrorCode.RefundStatusInvalid,
+          MessageKey.RefundStatusInvalid,
+          { orderNo: order.orderNo },
+          HttpStatus.CONFLICT,
+        )
+      }
+
       // 渠道退款按支付流水记录的商户交易号定位原交易，不默认 out_trade_no === order_no
       const [payment] = await tx
         .select({ outTradeNo: paymentRecords.outTradeNo })
@@ -351,11 +369,13 @@ export class RefundsRepository {
   /** 渠道退款成功后把退款单置为 SUCCESS，并按累计成功金额推进订单状态。 */
   async finishRefund(input: FinishRefundInput): Promise<RefundResult> {
     return db.transaction(async (tx) => {
+      // 退款单行锁先于订单行锁，避免与 failAndRollback 并发时读到过期状态后互相覆盖
       const [refund] = await tx
         .select()
         .from(refundRecords)
         .where(eq(refundRecords.refundNo, input.refundNo))
         .limit(1)
+        .for('update')
       if (!refund) {
         throw new BusinessException(
           ErrorCode.RefundNotFound,
@@ -372,6 +392,16 @@ export class RefundsRepository {
           MessageKey.OrderNotFound,
           undefined,
           HttpStatus.NOT_FOUND,
+        )
+      }
+
+      // 只有 PROCESSING 退款单可以落 SUCCESS，防止重复确认或覆盖已失败退款单
+      if (refund.status !== 'PROCESSING') {
+        throw new BusinessException(
+          ErrorCode.RefundStatusInvalid,
+          MessageKey.RefundStatusInvalid,
+          { refundNo: refund.refundNo },
+          HttpStatus.CONFLICT,
         )
       }
 
@@ -418,11 +448,13 @@ export class RefundsRepository {
   /** 渠道退款失败时的补偿：加回已扣积分、还原订阅天数，并把退款单置为 FAILED。 */
   async failAndRollback(refundNo: string): Promise<void> {
     await db.transaction(async (tx) => {
+      // 与 finishRefund 保持「退款单 → 订单 → 钱包」统一加锁顺序，避免死锁与过期状态覆盖
       const [refund] = await tx
         .select()
         .from(refundRecords)
         .where(eq(refundRecords.refundNo, refundNo))
         .limit(1)
+        .for('update')
       if (!refund) {
         throw new BusinessException(
           ErrorCode.RefundNotFound,
@@ -439,6 +471,16 @@ export class RefundsRepository {
           MessageKey.OrderNotFound,
           undefined,
           HttpStatus.NOT_FOUND,
+        )
+      }
+
+      // 已 SUCCESS 的退款单绝不能再回滚积分与订阅，只允许 PROCESSING 状态流转
+      if (refund.status !== 'PROCESSING') {
+        throw new BusinessException(
+          ErrorCode.RefundStatusInvalid,
+          MessageKey.RefundStatusInvalid,
+          { refundNo: refund.refundNo },
+          HttpStatus.CONFLICT,
         )
       }
 
