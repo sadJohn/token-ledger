@@ -13,9 +13,10 @@ import {
 import { uuidv7 } from 'uuidv7'
 import { parseAlipayBillCsv } from './bill/bill-parser.js'
 import { buildMockBillCsv } from './bill/mock-bill.factory.js'
-import type {
-  LocalPaymentSnapshot,
-  ReconciliationDiscrepancy,
+// ReconciliationRepository 必须值导入：import type 会被擦除，emitDecoratorMetadata 只能推断出 Function，Nest DI 无法解析
+import {
+  type LocalPaymentSnapshot,
+  type ReconciliationDiscrepancy,
   ReconciliationRepository,
 } from './reconciliation.repository.js'
 
