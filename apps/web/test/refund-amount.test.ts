@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  acceptYuanInput,
-  exceedsRefundable,
-} from '@/features/admin/refunds/refund-amount'
+import { acceptYuanInput, exceedsRefundable } from '@/features/admin/refunds/refund-amount'
 
 describe('refund-amount', () => {
   it('允许空串、整数、一位或两位小数以及输入中的中间态', () => {
