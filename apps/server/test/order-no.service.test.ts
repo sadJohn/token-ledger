@@ -23,6 +23,20 @@ describe('OrderNoService.next', () => {
     expect(expire).toHaveBeenCalledTimes(1)
   })
 
+  it('日序列 key 与单号时间戳统一按 UTC 生成', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-17T23:30:05Z'))
+    try {
+      const { service, incr } = fakeRedis({ incr: async () => 7 })
+      const orderNo = await new OrderNoService(service).next('TL')
+
+      expect(incr).toHaveBeenCalledWith('seq:order:20261217')
+      expect(orderNo).toBe('TL20261217233005000007')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('Redis 不可用时抛 ORDER_NO_UNAVAILABLE 业务异常（503）', async () => {
     const { service } = fakeRedis({
       incr: async () => {

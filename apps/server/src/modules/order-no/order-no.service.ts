@@ -1,6 +1,11 @@
 import { HttpStatus, Injectable } from '@nestjs/common'
-import { buildOrderNo, ErrorCode, MessageKey, type OrderNoPrefix } from '@repo/shared'
-import dayjs from 'dayjs'
+import {
+  buildOrderNo,
+  ErrorCode,
+  formatOrderNoDay,
+  MessageKey,
+  type OrderNoPrefix,
+} from '@repo/shared'
 import { BusinessException } from '../../common/exceptions/business.exception.js'
 // 必须用值导入：import type 会在编译期擦除引用，导致 emitDecoratorMetadata 只能推断出 Function，Nest DI 无法解析
 import { RedisService } from '../redis/redis.service.js'
@@ -14,7 +19,9 @@ export class OrderNoService {
 
   /** Redis 日序列 INCR；任一步失败直接抛 ORDER_NO_UNAVAILABLE，不降级、不返回占位单号。 */
   async next(prefix: OrderNoPrefix): Promise<string> {
-    const key = `seq:order:${dayjs().format('YYYYMMDD')}`
+    // 同一次取时：保证日序列 key 与单号内时间戳使用同一 UTC 日期口径，避免跨零点时分裂
+    const now = new Date()
+    const key = `seq:order:${formatOrderNoDay(now)}`
 
     let seq: number
     try {
@@ -33,6 +40,6 @@ export class OrderNoService {
     }
 
     // buildOrderNo 的 RangeError（单日序列超 999999）不在此处吞掉：那是真实缺陷，不应伪装成 Redis 不可用
-    return buildOrderNo(prefix, new Date(), seq)
+    return buildOrderNo(prefix, now, seq)
   }
 }
