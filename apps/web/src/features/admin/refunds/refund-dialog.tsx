@@ -24,6 +24,7 @@ import {
   getRefundableApi,
   postRefundApi,
 } from './api'
+import { acceptYuanInput, exceedsRefundable } from './refund-amount'
 
 interface RefundDialogProps {
   orderNo: string | null
@@ -112,6 +113,18 @@ export function RefundDialog({ orderNo, open, onOpenChange }: RefundDialogProps)
       return
     }
 
+    const refundableAmountCents = quoteQuery.data?.refundableAmountCents
+    if (
+      refundableAmountCents !== undefined &&
+      exceedsRefundable(parsed.data.refundAmountCents, refundableAmountCents)
+    ) {
+      nextErrors.amount = t('admin.refund.errors.amount_exceeds', {
+        amount: centsToYuan(refundableAmountCents),
+      })
+      setErrors(nextErrors)
+      return
+    }
+
     setErrors({})
     refundMutation.mutate(parsed.data)
   }
@@ -157,7 +170,9 @@ export function RefundDialog({ orderNo, open, onOpenChange }: RefundDialogProps)
               inputMode="decimal"
               value={amountYuan}
               aria-invalid={Boolean(errors.amount)}
-              onChange={(event) => setAmountYuan(event.target.value)}
+              onChange={(event) =>
+                setAmountYuan((previous) => acceptYuanInput(previous, event.target.value))
+              }
             />
             {errors.amount ? <p className="text-xs text-destructive">{errors.amount}</p> : null}
           </div>

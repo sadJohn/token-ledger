@@ -143,6 +143,7 @@ export const enUS = {
       },
       errors: {
         amount: 'Please enter a valid refund amount',
+        amount_exceeds: 'Refund amount cannot exceed refundable amount ¥{{amount}}',
         reason: 'Please enter a refund reason (max 200 characters)',
       },
     },

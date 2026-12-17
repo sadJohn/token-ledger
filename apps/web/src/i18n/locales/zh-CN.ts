@@ -143,6 +143,7 @@ export const zhCN = {
       },
       errors: {
         amount: '请输入有效的退款金额',
+        amount_exceeds: '退款金额不能超过可退金额 ¥{{amount}}',
         reason: '请填写退款原因（最多 200 字）',
       },
     },
