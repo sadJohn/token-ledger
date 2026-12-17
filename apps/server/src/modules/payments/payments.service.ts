@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common'
 import { ErrorCode, MessageKey, type PagePayResult, yuanToCents } from '@repo/shared'
 import { BusinessException } from '../../common/exceptions/business.exception.js'
+import { resolveLanguage, translate } from '../../common/i18n/translate.js'
 import { OrdersService } from '../orders/orders.service.js'
 import { PaymentGateway } from '../realtime/payment.gateway.js'
 import { AlipayService, type TradeQueryResult } from './alipay.service.js'
@@ -21,7 +22,11 @@ export class PaymentsService {
    * 发起电脑网站支付：顺序为「校验收货 → 校验状态与过期 → 落 INIT 流水 → 签名生成跳转链接」。
    * 订单归属与存在性由 getOwnedOrder 统一保证，他人订单一律 ORDER_NOT_FOUND。
    */
-  async createPagePay(userId: string, orderNo: string): Promise<PagePayResult> {
+  async createPagePay(
+    userId: string,
+    orderNo: string,
+    acceptLanguage?: string,
+  ): Promise<PagePayResult> {
     const { order, productNameKey } = await this.ordersService.getOwnedOrder(userId, orderNo)
 
     if (order.status !== 'PENDING') {
@@ -51,7 +56,8 @@ export class PaymentsService {
       const payUrl = this.alipayService.createPagePayUrl({
         orderNo: order.orderNo,
         amountCents: order.amountCents,
-        subject: productNameKey,
+        // 支付宝收银台直接展示 subject，按请求语言翻译商品名 Key，缺失时由 translate 逐级回退
+        subject: translate(productNameKey, { lang: resolveLanguage(acceptLanguage) }),
       })
 
       return { payUrl }

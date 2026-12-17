@@ -107,9 +107,43 @@ describe('PaymentsService.createPagePay', () => {
     expect(createPagePayUrl).toHaveBeenCalledWith({
       orderNo: ORDER_NO,
       amountCents: 1999,
-      subject: 'products.point_pack_1000.name',
+      subject: '算力点卡 · 1000 积分',
     })
     expect(result).toEqual({ payUrl: 'https://pay.example.com/x' })
+  })
+
+  it('按请求头 Accept-Language 翻译支付宝 subject', async () => {
+    const { repository } = fakeRepository()
+    const { alipay, createPagePayUrl } = fakeAlipay()
+    const service = new PaymentsService(
+      fakeOrders({ ...orderWith({}), productNameKey: 'products.subscription_30d.name' }),
+      repository,
+      alipay,
+      fakeGateway(),
+    )
+
+    await service.createPagePay('u1', ORDER_NO, 'en-US,en;q=0.9')
+
+    expect(createPagePayUrl).toHaveBeenCalledWith(
+      expect.objectContaining({ subject: 'Subscription · 30 Days' }),
+    )
+  })
+
+  it('商品名 Key 缺失翻译时回退为 Key 本身，不影响发起支付', async () => {
+    const { repository } = fakeRepository()
+    const { alipay, createPagePayUrl } = fakeAlipay()
+    const service = new PaymentsService(
+      fakeOrders({ ...orderWith({}), productNameKey: 'products.unknown.name' }),
+      repository,
+      alipay,
+      fakeGateway(),
+    )
+
+    await service.createPagePay('u1', ORDER_NO, 'en-US')
+
+    expect(createPagePayUrl).toHaveBeenCalledWith(
+      expect.objectContaining({ subject: 'products.unknown.name' }),
+    )
   })
 
   it('支付宝初始化失败时包装为 PAYMENT_INIT_FAILED（502）', async () => {
