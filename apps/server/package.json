@@ -27,6 +27,7 @@
     "dayjs": "1.11.23",
     "drizzle-orm": "1.0.0-rc.6",
     "ioredis": "6.1.1",
+    "papaparse": "5.7.2",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "socket.io": "4.8.4",
@@ -38,6 +39,7 @@
     "@nestjs/schematics": "12.0.17",
     "@types/big.js": "7.0.0",
     "@types/node": "26.6.12",
+    "@types/papaparse": "5.5.3",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }
