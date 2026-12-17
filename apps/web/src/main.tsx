@@ -13,10 +13,19 @@ if (!rootElement) {
   throw new Error('Root element #root not found')
 }
 
-createRoot(rootElement).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>,
-)
+async function bootstrap(root: HTMLElement) {
+  if (import.meta.env.DEV) {
+    const { scan } = await import('react-scan')
+    scan()
+  }
+
+  createRoot(root).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>,
+  )
+}
+
+void bootstrap(rootElement)
