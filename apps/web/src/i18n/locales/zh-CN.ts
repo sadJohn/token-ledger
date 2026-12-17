@@ -88,10 +88,18 @@ export const zhCN = {
   playground: {
     mock_reply: '模拟回复：已处理你的请求，本次消耗 {{points}} 点算力。',
   },
+  reconcile: {
+    type: {
+      LOCAL_MISSING: '本地漏单',
+      CHANNEL_MISSING: '渠道无单',
+      AMOUNT_MISMATCH: '金额不一致',
+    },
+  },
   admin: {
     nav: {
       orders: '订单管理',
       refunds: '退款记录',
+      reconciliation: '对账报表',
     },
     common: {
       order_no: '订单号',
@@ -137,6 +145,20 @@ export const zhCN = {
         amount: '请输入有效的退款金额',
         reason: '请填写退款原因（最多 200 字）',
       },
+    },
+    reconcile: {
+      title: '对账报表',
+      bill_date: '账单日期',
+      run: '触发对账',
+      run_success: '对账完成',
+      bill_entry_count: '账单条数',
+      local_record_count: '本地条数',
+      discrepancy_count: '差异数',
+      type: '差异类型',
+      all_types: '全部类型',
+      local_amount: '本地金额',
+      channel_amount: '渠道金额',
+      trade_no: '交易号',
     },
   },
 } as const

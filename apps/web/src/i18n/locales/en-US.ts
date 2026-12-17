@@ -88,10 +88,18 @@ export const enUS = {
   playground: {
     mock_reply: 'Mock reply: request processed, {{points}} credits consumed.',
   },
+  reconcile: {
+    type: {
+      LOCAL_MISSING: 'Local missing',
+      CHANNEL_MISSING: 'Missing at channel',
+      AMOUNT_MISMATCH: 'Amount mismatch',
+    },
+  },
   admin: {
     nav: {
       orders: 'Orders',
       refunds: 'Refunds',
+      reconciliation: 'Reconciliation',
     },
     common: {
       order_no: 'Order No.',
@@ -137,6 +145,20 @@ export const enUS = {
         amount: 'Please enter a valid refund amount',
         reason: 'Please enter a refund reason (max 200 characters)',
       },
+    },
+    reconcile: {
+      title: 'Reconciliation report',
+      bill_date: 'Bill date',
+      run: 'Run reconciliation',
+      run_success: 'Reconciliation completed',
+      bill_entry_count: 'Bill entries',
+      local_record_count: 'Local records',
+      discrepancy_count: 'Discrepancies',
+      type: 'Discrepancy type',
+      all_types: 'All types',
+      local_amount: 'Local amount',
+      channel_amount: 'Channel amount',
+      trade_no: 'Trade No.',
     },
   },
 } as const

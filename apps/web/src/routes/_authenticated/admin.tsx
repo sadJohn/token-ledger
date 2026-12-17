@@ -29,6 +29,9 @@ function AdminLayout() {
           <Link to="/admin/refunds" className="text-muted-foreground hover:underline">
             {t('admin.nav.refunds')}
           </Link>
+          <Link to="/admin/reconciliation" className="text-muted-foreground hover:underline">
+            {t('admin.nav.reconciliation')}
+          </Link>
         </div>
       </nav>
       <Outlet />
