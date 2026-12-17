@@ -173,6 +173,7 @@ export function RefundDialog({ orderNo, open, onOpenChange }: RefundDialogProps)
               onChange={(event) =>
                 setAmountYuan((previous) => acceptYuanInput(previous, event.target.value))
               }
+              onFocus={(event) => event.currentTarget.select()}
             />
             {errors.amount ? <p className="text-xs text-destructive">{errors.amount}</p> : null}
           </div>
