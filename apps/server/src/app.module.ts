@@ -16,6 +16,7 @@ import { PaymentsModule } from './modules/payments/payments.module.js'
 import { PlaygroundModule } from './modules/playground/playground.module.js'
 import { ProductsModule } from './modules/products/products.module.js'
 import { RealtimeModule } from './modules/realtime/realtime.module.js'
+import { ReconciliationWorkerModule } from './modules/reconciliation/jobs/reconciliation-worker.module.js'
 import { ReconciliationModule } from './modules/reconciliation/reconciliation.module.js'
 import { RedisModule } from './modules/redis/redis.module.js'
 import { RefundsModule } from './modules/refunds/refunds.module.js'
@@ -34,6 +35,7 @@ import { WalletModule } from './modules/wallet/wallet.module.js'
     RealtimeModule,
     RefundsModule,
     ReconciliationModule,
+    ReconciliationWorkerModule,
     WalletModule,
     PlaygroundModule,
   ],

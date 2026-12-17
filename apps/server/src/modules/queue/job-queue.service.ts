@@ -1,5 +1,5 @@
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common'
-import { type JobsOptions, Queue, Worker } from 'bullmq'
+import { type JobsOptions, Queue, type RepeatOptions, Worker } from 'bullmq'
 import { Redis } from 'ioredis'
 import { ConfigService } from '../../config/config.service.js'
 
@@ -37,6 +37,19 @@ export class JobQueue {
 
   async add<TData>(jobName: string, data: TData, options?: JobsOptions): Promise<void> {
     await this.queue.add(jobName, data, options)
+  }
+
+  /**
+   * 注册/更新重复任务调度器。BullMQ 6 起 `add({ repeat })` 已移除，重复任务必须走
+   * upsertJobScheduler；同一 schedulerId 重复调用是幂等的，不会产生多份调度。
+   */
+  async upsertJobScheduler<TData>(
+    schedulerId: string,
+    repeatOpts: Omit<RepeatOptions, 'key'>,
+    jobName: string,
+    data: TData,
+  ): Promise<void> {
+    await this.queue.upsertJobScheduler(schedulerId, repeatOpts, { name: jobName, data })
   }
 
   async close(): Promise<void> {
