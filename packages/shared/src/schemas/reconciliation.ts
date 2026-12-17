@@ -29,6 +29,13 @@ export const reconciliationQuerySchema = paginationQuerySchema.extend({
 })
 export type ReconciliationQuery = z.infer<typeof reconciliationQuerySchema>
 
+/** 触发对账入参：账单日期（YYYY-MM-DD），当前仅支持本地模拟账单来源。 */
+export const reconciliationRunRequestSchema = z.object({
+  billDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  source: z.enum(['MOCK']),
+})
+export type ReconciliationRunRequest = z.infer<typeof reconciliationRunRequestSchema>
+
 /** 单次对账执行结果，用于报表页顶部汇总卡片。 */
 export const reconciliationRunResultSchema = z.object({
   runId: z.string(),
@@ -40,19 +47,21 @@ export const reconciliationRunResultSchema = z.object({
 })
 export type ReconciliationRunResult = z.infer<typeof reconciliationRunResultSchema>
 
+/** 对账差异明细项，报表页表格与分页接口共用；金额单位为分，缺失侧为 null。 */
+export const reconciliationDiscrepancyItemSchema = z.object({
+  id: z.string(),
+  type: reconciliationDiscrepancyTypeSchema,
+  orderNo: z.string(),
+  localAmountCents: z.number().int().nullable(),
+  channelAmountCents: z.number().int().nullable(),
+  tradeNo: z.string().nullable(),
+})
+export type ReconciliationDiscrepancyItem = z.infer<typeof reconciliationDiscrepancyItemSchema>
+
 /** 对账差异明细报表。金额单位为分，缺失侧为 null。 */
 export const reconciliationReportSchema = z.object({
   runId: z.string(),
   billDate: z.string(),
-  items: z.array(
-    z.object({
-      id: z.string(),
-      type: reconciliationDiscrepancyTypeSchema,
-      orderNo: z.string(),
-      localAmountCents: z.number().int().nullable(),
-      channelAmountCents: z.number().int().nullable(),
-      tradeNo: z.string().nullable(),
-    }),
-  ),
+  items: z.array(reconciliationDiscrepancyItemSchema),
 })
 export type ReconciliationReport = z.infer<typeof reconciliationReportSchema>
